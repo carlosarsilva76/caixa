@@ -223,12 +223,46 @@
   }
 
   /* ===== v02/12: entrada com 3 áreas, Bancos, Mapa de férias ===== */
-  .hubGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:760px;margin:0 auto}
+  .hubGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:900px;margin:0 auto}
+  @media (max-width:700px){.hubGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .hubSq{position:relative;min-width:0;aspect-ratio:1/1;border:none;border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;color:#fff;cursor:pointer;overflow:hidden;transition:transform .08s,box-shadow .15s;box-shadow:0 6px 18px rgba(7,28,40,.16)}
   .hubSq:hover{box-shadow:0 10px 26px rgba(7,28,40,.26)}.hubSq:active{transform:scale(.97)}
   .hubSq.reg{background:linear-gradient(145deg,#1B6E96,#0a2738)}
   .hubSq.bnk{background:linear-gradient(145deg,#1d8a6a,#0b3b30)}
   .hubSq.fer{background:linear-gradient(145deg,#e08a2c,#9a4510)}
+  .hubSq.pag{background:linear-gradient(145deg,#7a4fc9,#33195e)}
+  .hubBadge{position:absolute;z-index:2;min-width:30px;height:30px;padding:0 8px;border-radius:999px;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
+  .hubBadge.r{top:10px;right:10px;background:#d92d20}
+  .hubBadge.g{bottom:10px;right:10px;background:#16a34a}
+  .hubBadge.hidden{display:none}
+  @media (max-width:600px){.hubBadge{min-width:24px;height:24px;font-size:12.5px;padding:0 6px}.hubBadge.r{top:8px;right:8px}.hubBadge.g{bottom:8px;right:8px}}
+  /* a pagamento */
+  .pgRow{display:flex;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
+  .pgRow:hover{background:var(--soft)}
+  .pgRow .m{flex:1;min-width:0}
+  .pgRow .t{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pgRow .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .pgRow .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px;font-weight:650;white-space:nowrap;transition:filter .2s}
+  body.priv .pgRow .v{filter:blur(6px)}
+  .pgClock,.pgPaid{width:54px;flex:none;border-radius:12px;padding:5px 0 4px;text-align:center;line-height:1.05}
+  .pgClock svg,.pgPaid svg{width:16px;height:16px;display:block;margin:0 auto 1px}
+  .pgClock .n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+  .pgClock .l,.pgPaid .l{font-size:9.5px;font-weight:600;opacity:.9}
+  .pgClock.verd{background:#e3f5e9;color:#15803d}.pgClock.lar{background:#fdf0dc;color:#b45309}.pgClock.verm{background:#fde4e1;color:#c0261b}.pgClock.cinz{background:var(--pill-bg);color:var(--muted)}
+  .pgPaid{background:var(--accent-soft);color:var(--accent);padding:7px 0 5px}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pgClock.verd{background:#123222;color:#4ade80}:root:not([data-theme="light"]) .pgClock.lar{background:#3a2a14;color:#f0a952}:root:not([data-theme="light"]) .pgClock.verm{background:#3d1714;color:#ff7b6e}}
+  :root[data-theme="dark"] .pgClock.verd{background:#123222;color:#4ade80}:root[data-theme="dark"] .pgClock.lar{background:#3a2a14;color:#f0a952}:root[data-theme="dark"] .pgClock.verm{background:#3d1714;color:#ff7b6e}
+  .tblWrap{overflow-x:auto}
+  .pgGrp{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 4px}
+  .pgGrp span{text-transform:none;letter-spacing:0;font-weight:600}
+  .kpiSub{font-size:11.5px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+  .pgHelp{margin-top:12px;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45}
+  .pgPes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px}
+  .pgPes span{font-size:11.5px;opacity:.9}.pgPes .v{font-family:var(--mono);font-weight:700;font-size:15px;margin-left:auto}
+  .pgPes .btn{width:auto;margin:0;padding:7px 12px;font-size:12.5px}
+  .pgPayBox{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
+  .pgMov{display:flex;gap:8px;align-items:flex-start;margin-top:6px;color:var(--ink);font-size:12.5px;cursor:pointer}
+  .pgMov input{margin-top:2px}
   .hubSq .sq-ic{width:52px;height:52px;border-radius:15px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
   .hubSq .sq-ic svg{width:32px;height:32px}
   .hubSq .sq-name{font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
@@ -2520,14 +2554,15 @@ const dm=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
 const eur0=n=>Math.round(n||0).toLocaleString('pt-PT')+' €';
 const titleCase=s=>s.toLowerCase().replace(/(^|[\s\-\/(])([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Dos|Das|E)\b/g,w=>w.toLowerCase());
 const noTable=e=>{const m=String(e&&(e.message||e.code||e)||'');return /does not exist|Could not find the table|PGRST205|42P01/i.test(m);};
-function sqlFaltaCard(){return `<div class="card wide"><h2>Falta ativar esta área</h2><div class="warnBox">É preciso correr uma vez o ficheiro <b>bancos_ferias.sql</b> no Supabase (SQL Editor → colar tudo → Run). Depois volta a abrir esta área.</div></div>`;}
+function sqlFaltaCard(){return `<div class="card wide"><h2>Falta ativar esta área</h2><div class="warnBox">É preciso correr uma vez o ficheiro <b>${MOD==='pagar'?'pagamentos.sql':'bancos_ferias.sql'}</b> no Supabase (SQL Editor → colar tudo → Run). Depois volta a abrir esta área.</div></div>`;}
 
 const HUB_IC={
   reg:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h12v18.4l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></svg>',
   bnk:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M4.5 9.5h15"/><path d="M6.5 12v5.5M10.2 12v5.5M13.8 12v5.5M17.5 12v5.5"/><path d="M4 20.5h16"/></svg>',
-  fer:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5a9 9 0 0 1 18 0z"/><path d="M12 2.5c-2.6 2.4-3.6 5.5-3.6 9M12 2.5c2.6 2.4 3.6 5.5 3.6 9"/><path d="M12 11.5v7.2a2 2 0 0 1-4 0"/><path d="M3 21.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/></svg>'
+  fer:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5a9 9 0 0 1 18 0z"/><path d="M12 2.5c-2.6 2.4-3.6 5.5-3.6 9M12 2.5c2.6 2.4 3.6 5.5 3.6 9"/><path d="M12 11.5v7.2a2 2 0 0 1-4 0"/><path d="M3 21.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/></svg>',
+  pag:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l4 4v4"/><path d="M14 3v4h4"/><path d="M7.5 8.5h4M7.5 12h5M7.5 15.5h3"/><circle cx="17.5" cy="17.5" r="4"/><path d="M17.5 15.6v2l1.3 1.2"/></svg>'
 };
-function hubSq(cls,nome,sub,act,id){return `<button class="hubSq ${cls}" onclick="${act}"><div class="sq-ic">${HUB_IC[cls]}</div><div><div class="sq-name">${nome}</div><div class="sq-sub">${sub}</div><div class="sq-stat" id="${id}"></div></div></button>`;}
+function hubSq(cls,nome,sub,act,id,extra){return `<button class="hubSq ${cls}" onclick="${act}">${extra||''}<div class="sq-ic">${HUB_IC[cls]}</div><div><div class="sq-name">${nome}</div><div class="sq-sub">${sub}</div><div class="sq-stat" id="${id}"></div></div></button>`;}
 function renderHub(){
   try{const l=document.querySelector('#scrHome .hh-ic');if(l&&!$('hubLogo').innerHTML)$('hubLogo').innerHTML=l.innerHTML.replace(/hhg/g,'hhg2').replace(/hhb/g,'hhb2');}catch(e){}
   $('hubDate').textContent=new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -2535,6 +2570,7 @@ function renderHub(){
     ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg')}
     ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk')}
     ${hubSq('fer','Mapa de férias','funcionários, férias previstas e gozadas',"openMod('ferias')",'hsFer')}
+    ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
   </div><div class="hubList" id="hubList"></div>`;
   loadHubStats();
 }
@@ -2566,13 +2602,14 @@ async function loadHubStats(){
     if(nx.length)lines.push(['#f0b35c',`<b>Próximas férias:</b> <span>${nx.slice(0,4).join(' · ')}</span>`]);
   }catch(e){$('hsFer').textContent=noTable(e)?'por ativar':'';}
   const L=$('hubList'); if(L)L.innerHTML=lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join('');
+  pgHubStats();
 }
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
 let MOD='', MTAB='';
-const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Resumo']};
+const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Resumo'],pagar:['A pagar','Pagas','Fornecedores']};
 function openMod(m,tab){MOD=m;MTAB=tab||MOD_TABS[m][0];
-  $('modTitle').textContent=m==='bancos'?'Bancos':'Mapa de férias';
+  $('modTitle').textContent={bancos:'Bancos',ferias:'Mapa de férias',pagar:'A pagamento'}[m];
   show('scrMod');renderMod();}
 function setMTab(t){MTAB=t;renderMod();}
 function renderMod(){
@@ -2580,6 +2617,7 @@ function renderMod(){
   $('modSub').textContent='';window.scrollTo(0,0);
   $('modBody').innerHTML='<div class="card wide"><div class="empty">A carregar…</div></div>';
   const fn=MOD==='bancos'?{Balanço:bkBalanco,Movimentos:bkMovimentos,Importar:bkImportar,Extratos:bkExtratos,Estatísticas:bkStats,Regras:bkRegras}[MTAB]
+                        :MOD==='pagar'?{'A pagar':pgAPagar,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
                         :{Mapa:fmMapa,Funcionários:fmFuncionarios,Resumo:fmResumo}[MTAB];
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
@@ -3202,6 +3240,240 @@ async function fmDelFn(id){const f=fnCache.find(x=>x.id===id);
   const {error}=await sb.from('caixa_funcionarios').delete().eq('id',id);if(error){toast(error.message);return;}
   try{const {data:ds}=await sb.from('caixa_docs').select('id,path').eq('tipo','func_doc').like('path',`${UID}/funcionarios/${id}/%`);if(ds&&ds.length){await sb.storage.from('comprovativos').remove(ds.map(d=>d.path));await sb.from('caixa_docs').delete().in('id',ds.map(d=>d.id));}}catch(e){}
   closeSheet();toast('Apagado');fmRows=null;await fnLoad(true);renderMod();}
+</script>
+<script>
+/* =====================================================================
+   v02/12 (b) — A pagamento: faturas postas na pasta «Documentos a Pagamento»
+   ===================================================================== */
+let pgRows=null, pgForn=null, pgAnoPagas=new Date().getFullYear(), pgQ='';
+const PG_EST={por_pagar:'por pagar',por_confirmar:'por confirmar',paga:'paga',credito:'nota de crédito',anulada:'anulada'};
+const pgHoje=()=>isoD(new Date());
+function pgDias(v){if(!v)return null;const a=new Date(v+'T00:00:00'),h=new Date(pgHoje()+'T00:00:00');return Math.round((a-h)/864e5);}
+function pgCor(d){return d==null?'cinz':d<0?'verm':d<=7?'lar':'verd';}
+function pgRelogio(d){
+  const cls=pgCor(d);
+  const txt=d==null?'—':d<0?`+${-d}`:d===0?'hoje':String(d);
+  const lbl=d==null?'sem data':d<0?'atraso':d===0?'vence':d===1?'dia':'dias';
+  return `<div class="pgClock ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><div class="n">${txt}</div><div class="l">${lbl}</div></div>`;
+}
+const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão','Compensada (nota de crédito)'];
+const PG_PESSOAL='Conta pessoal (a acertar)', PG_ACERTADO='Conta pessoal (acertado)';
+const PG_ATIVAS=r=>r.estado==='por_pagar'||r.estado==='por_confirmar';
+async function pgLoad(force){
+  if(pgRows&&!force)return pgRows;
+  const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('caixa_pagamentos').select('*').order('vencimento',{ascending:true}).range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break;}
+  return pgRows=out;
+}
+async function pgLoadForn(force){if(pgForn&&!force)return pgForn;const {data,error}=await sb.from('caixa_fornecedores').select('*').order('nome');if(error)throw error;return pgForn=data||[];}
+function pgNome(r){return r.fornecedor||(r.nif?'NIF '+r.nif:r.ficheiro||'Documento');}
+function pgContas(rows){const a=rows.filter(PG_ATIVAS);const atr=a.filter(r=>pgDias(r.vencimento)<0);const ok=a.filter(r=>!(pgDias(r.vencimento)<0));
+  return {a,atr,ok,sem7:ok.filter(r=>pgDias(r.vencimento)<=7),conf:a.filter(r=>r.estado==='por_confirmar'),
+    soma:l=>l.reduce((s,r)=>s+(+r.total||0),0)};}
+function pgLinha(r,pagas){
+  const d=pgDias(r.vencimento);
+  const tags=[];
+  if(r.estado==='por_confirmar')tags.push('<span class="tag warn">confirmar dados</span>');
+  if(r.estado==='credito')tags.push('<span class="tag ok">nota de crédito</span>');
+  if(r.debito_direto)tags.push('<span class="tag">débito direto</span>');
+  if(r.bizdocs_info&&/^erro/.test(r.bizdocs_info))tags.push('<span class="tag warn">Bizdocs: erro</span>');
+  else if(r.bizdocs_info&&/^já/.test(r.bizdocs_info))tags.push('<span class="tag">já estava no Bizdocs</span>');
+  else if(!r.bizdocs_em&&r.estado!=='anulada'&&r.sha1)tags.push('<span class="tag">a enviar ao Bizdocs</span>');
+  if(pagas&&r.pago_como===PG_PESSOAL)tags.push('<span class="tag warn">a acertar</span>');
+  if(r.clinica_id)tags.push(`<span class="tag">${escH(clinicById[r.clinica_id]||'')}</span>`);
+  const left=pagas?`<div class="pgPaid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div class="l">${r.pago_em?dm(r.pago_em):''}</div></div>`:pgRelogio(d);
+  return `<div class="pgRow" onclick="pgEdit(${r.id})">${left}
+    <div class="m"><div class="t">${escH(pgNome(r))}</div>
+      <div class="s">${tags.join('')}${escH(r.numero||r.ficheiro||'')}${r.data?' · '+dm(r.data)+'/'+r.data.slice(2,4):''}</div>
+      <div class="s">${pagas?escH(r.pago_como||'paga'):(r.vencimento?'vence a '+dm(r.vencimento)+'/'+r.vencimento.slice(0,4):'')}${r.aviso&&!pagas?` · <span style="color:var(--warn)">${escH(r.aviso)}</span>`:''}</div></div>
+    <div class="v">${r.estado==='credito'?'−':''}${fmt(r.total)}</div></div>`;
+}
+async function pgAPagar(){
+  const rows=await pgLoad(true);
+  const c=pgContas(rows);
+  let lista=c.a.slice();
+  if(pgQ){const q=normTxt(pgQ);lista=lista.filter(r=>normTxt(pgNome(r)+' '+(r.numero||'')+' '+(r.nif||'')+' '+(r.ficheiro||'')).includes(q));}
+  lista.sort((a,b)=>(a.vencimento||'9').localeCompare(b.vencimento||'9'));
+  const cred=rows.filter(r=>r.estado==='credito');
+  const grupos=[['Em atraso',lista.filter(r=>pgDias(r.vencimento)<0)],['Vencem nos próximos 7 dias',lista.filter(r=>{const d=pgDias(r.vencimento);return d>=0&&d<=7;})],['Vencem daqui a mais de 7 dias',lista.filter(r=>pgDias(r.vencimento)>7||r.vencimento==null)]];
+  $('modBody').innerHTML=`<div class="card wide">
+    <div class="kpis">
+      <div class="kpi"><div class="k">Em atraso</div><div class="v" style="color:${c.atr.length?'var(--danger)':'var(--gain)'}">${c.atr.length}</div><div class="kpiSub pv">${fmt(c.soma(c.atr))}</div></div>
+      <div class="kpi"><div class="k">Próximos 7 dias</div><div class="v" style="color:${c.sem7.length?'var(--warn)':'var(--ink)'}">${c.sem7.length}</div><div class="kpiSub pv">${fmt(c.soma(c.sem7))}</div></div>
+      <div class="kpi"><div class="k">Dentro do prazo</div><div class="v" style="color:var(--gain)">${c.ok.length}</div><div class="kpiSub pv">${fmt(c.soma(c.ok))}</div></div>
+      <div class="kpi"><div class="k">Total a pagar</div><div class="v pv">${fmt(c.soma(c.a))}</div><div class="kpiSub">${c.a.length} documento${c.a.length===1?'':'s'}</div></div>
+    </div>
+    ${c.conf.length?`<div class="warnBox">${c.conf.length} documento${c.conf.length===1?'':'s'} com dados por confirmar (toca para ver e corrigir).</div>`:''}
+    <div class="bkFilters" style="margin-top:12px"><input type="search" placeholder="Procurar fornecedor, número, NIF…" value="${escH(pgQ)}" onchange="pgQ=this.value;renderMod()" style="flex:1;min-width:160px">
+      <button class="btn sec" style="width:auto;padding:8px 14px;font-size:13px;margin:0" onclick="pgNovo()">+ Juntar à mão</button></div>
+    ${rows.length?'':`<div class="pgHelp"><b>Como funciona:</b> guarda <b>todas as faturas</b> que recebes (com prazo, pronto pagamento, débito direto ou fatura-recibo) na pasta <b>Dropbox › Dentalsaúde Lda › Contabilidade › Documentos a Pagamento</b>. Em 1–2 minutos aparecem aqui com o prazo de pagamento e seguem para o Bizdocs (uma só vez). Quando ficam pagas vão para o arquivo Comprov_Pag_Fat do mês. Comprovativos, recibos e outros documentos continuam na pasta Enviar_Bizdocs.</div>`}
+    ${grupos.filter(g=>g[1].length).map(([t,l])=>`<div class="pgGrp">${t} <span>${l.length} · <span class="pv">${fmt(l.reduce((s,r)=>s+(+r.total||0),0))}</span></span></div>${l.map(r=>pgLinha(r)).join('')}`).join('')||(rows.length?`<div class="empty">${pgQ?'Nada encontrado.':'Não há nada por pagar 🎉'}</div>`:'')}
+    ${cred.length?`<div class="pgGrp">Notas de crédito <span>${cred.length} · <span class="pv">${fmt(cred.reduce((s,r)=>s+(+r.total||0),0))}</span></span></div>${cred.map(r=>pgLinha(r)).join('')}`:''}
+  </div>`;
+}
+async function pgPagas(){
+  const rows=(await pgLoad(true)).filter(r=>r.estado==='paga'&&String(r.pago_em||r.data||'').slice(0,4)===String(pgAnoPagas)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||''));
+  const porMes={};rows.forEach(r=>{const k=(r.pago_em||r.data||'').slice(0,7);(porMes[k]=porMes[k]||[]).push(r);});
+  const anos=[...new Set([new Date().getFullYear(),...(pgRows||[]).filter(r=>r.estado==='paga').map(r=>+String(r.pago_em||r.data).slice(0,4))])].sort((a,b)=>b-a);
+  $('modBody').innerHTML=`<div class="card wide"><div class="bkFilters"><select onchange="pgAnoPagas=+this.value;renderMod()">${anos.map(a=>`<option${a===pgAnoPagas?' selected':''}>${a}</option>`).join('')}</select>
+    <span style="font-size:13px;color:var(--muted)">${rows.length} paga${rows.length===1?'':'s'} · <b class="pv" style="color:var(--ink)">${fmt(rows.reduce((s,r)=>s+(+r.total||0),0))}</b></span></div>
+    ${(()=>{const pes=(pgRows||[]).filter(r=>r.estado==='paga'&&r.pago_como===PG_PESSOAL);return pes.length?`<div class="pgPes"><div><b>Pago com a conta pessoal — falta acertar</b><br><span>${pes.length} documento${pes.length===1?'':'s'} (todos os anos)</span></div><div class="v pv">${fmt(pes.reduce((a,r)=>a+(+r.total||0),0))}</div>
+      <button class="btn sec" onclick="pgAcertar()">Já acertei</button></div>`:'';})()}
+    ${Object.keys(porMes).sort().reverse().map(k=>`<div class="pgGrp">${k?MESES_PT[+k.slice(5,7)-1]+' '+k.slice(0,4):'Sem data'} <span class="pv">${fmt(porMes[k].reduce((s,r)=>s+(+r.total||0),0))}</span></div>${porMes[k].map(r=>pgLinha(r,true)).join('')}`).join('')||'<div class="empty">Ainda não há faturas pagas neste ano.</div>'}
+  </div>`;
+}
+async function pgFornecedores(){
+  const [rows,fs]=await Promise.all([pgLoad(true),pgLoadForn(true)]);
+  const porNif={};rows.forEach(r=>{if(!r.nif)return;const e=porNif[r.nif]=porNif[r.nif]||{nif:r.nif,nome:r.fornecedor,n:0,aberto:0,pago:0};e.n++;if(PG_ATIVAS(r))e.aberto+=+r.total||0;if(r.estado==='paga')e.pago+=+r.total||0;if(!e.nome&&r.fornecedor)e.nome=r.fornecedor;});
+  fs.forEach(f=>{const e=porNif[f.nif]=porNif[f.nif]||{nif:f.nif,n:0,aberto:0,pago:0};e.f=f;e.nome=f.nome;});
+  const L=Object.values(porNif).sort((a,b)=>b.aberto-a.aberto||(a.nome||'').localeCompare(b.nome||''));
+  $('modBody').innerHTML=`<div class="card wide"><div style="font-size:12.5px;color:var(--muted)">Aqui defines o nome certo de cada fornecedor, o prazo habitual (quando a fatura não diz) e se paga sozinho (débito direto ou cartão: fica paga no dia do vencimento).</div>
+    <div style="margin-top:8px">${L.map(e=>`<div class="pgRow" onclick="pgEditForn('${e.nif}')"><div class="m"><div class="t">${escH(e.nome||'(sem nome)')}</div>
+      <div class="s">NIF ${e.nif} · ${e.n} doc. · prazo: ${e.f&&e.f.prazo_dias!=null?e.f.prazo_dias+' dias':'o da fatura'}${e.f&&e.f.pagamento_auto?' · <span class="tag ok">paga sozinho</span>':''}</div>
+      ${e.pago?`<div class="s">pago: <span class="pv">${fmt(e.pago)}</span></div>`:''}</div>
+      <div class="v" style="${e.aberto?'':'color:var(--muted);font-weight:500'}">${e.aberto?fmt(e.aberto):'—'}</div></div>`).join('')||'<div class="empty">Ainda sem fornecedores.</div>'}</div></div>`;
+}
+function pgEditForn(nif){
+  const f=(pgForn||[]).find(x=>x.nif===nif)||{};const r=(pgRows||[]).find(x=>x.nif===nif)||{};
+  openSheet(`<h3>Fornecedor</h3><div class="sub">NIF ${escH(nif)}</div>
+    <label class="fld">Nome</label><input class="fld-in" id="pfNome" value="${escH(f.nome||r.fornecedor||'')}">
+    <label class="fld">Prazo de pagamento habitual (dias)</label><input class="fld-in" id="pfPrazo" type="number" min="0" max="365" placeholder="vazio = o que vem na fatura (ou 30)" value="${f.prazo_dias??''}">
+    <label class="chk"><input type="checkbox" id="pfAuto" ${f.pagamento_auto?'checked':''}>Paga sozinho (débito direto / cartão): fica paga no dia do vencimento</label>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="pgSaveForn('${nif}')">Guardar</button></div>`);
+}
+async function pgSaveForn(nif){
+  const nome=$('pfNome').value.trim();if(!nome){toast('Falta o nome');return false;}
+  const p=$('pfPrazo').value.trim();
+  const row={owner_id:UID,nif,nome,prazo_dias:p===''?null:+p,pagamento_auto:$('pfAuto').checked};
+  const {error}=await sb.from('caixa_fornecedores').upsert(row,{onConflict:'owner_id,nif'});if(error){toast('Erro: '+error.message);return false;}
+  await sb.from('caixa_pagamentos').update({fornecedor:nome}).eq('nif',nif);
+  // prazo novo: recalcula o vencimento das que estão por pagar e cujo prazo não vinha escrito na fatura
+  if(row.prazo_dias!=null){const abertas=(pgRows||[]).filter(r=>r.nif===nif&&PG_ATIVAS(r)&&r.data&&r.venc_origem!=='escrita');
+    for(const r of abertas){const d=new Date(r.data+'T00:00:00');d.setDate(d.getDate()+row.prazo_dias);await sb.from('caixa_pagamentos').update({vencimento:isoD(d),venc_origem:`prazo do fornecedor (${row.prazo_dias} dias)`}).eq('id',r.id);}}
+  pgForn=null;closeSheet();toast('Guardado ✓');renderMod();return true;
+}
+function pgFind(id){return (pgRows||[]).find(x=>x.id===id);}
+function pgEdit(id){
+  const r=pgFind(id);if(!r)return;const d=pgDias(r.vencimento);const ativa=PG_ATIVAS(r);
+  openSheet(`<h3>${escH(pgNome(r))}</h3><div class="sub">${escH(r.ficheiro||'')}${r.nif?' · NIF '+escH(r.nif):''}${r.tipo_doc?' · '+escH(r.tipo_doc):''}<br>
+      ${ativa&&r.vencimento?`<b style="color:var(--${d<0?'danger':d<=7?'warn':'gain'})">${d<0?`Atrasada há ${-d} dia${d===-1?'':'s'}`:d===0?'Vence hoje':`Faltam ${d} dia${d===1?'':'s'}`}</b> · `:''}Estado: ${PG_EST[r.estado]||r.estado}${r.pago_em?' a '+dm(r.pago_em)+'/'+r.pago_em.slice(0,4):''}${r.pago_como?' ('+escH(r.pago_como)+')':''}</div>
+    <div class="sub">Bizdocs: ${r.bizdocs_info?escH(r.bizdocs_info):r.bizdocs_em?'enviada a '+new Date(r.bizdocs_em).toLocaleDateString('pt-PT'):r.sha1?'vai ser enviada nos próximos minutos':'não enviada (documento juntado à mão)'}</div>
+    ${r.aviso?`<div class="warnBox" style="margin-top:6px">${escH(r.aviso)}</div>`:''}
+    ${r.doc_path?`<button class="btn sec" style="margin-top:10px" onclick="pgAbrir(${r.id})">Ver documento</button>`:''}
+    <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="peForn" value="${escH(r.fornecedor||'')}"></div>
+      <div><label class="fld">NIF</label><input class="fld-in" id="peNif" inputmode="numeric" value="${escH(r.nif||'')}"></div>
+      <div><label class="fld">Número</label><input class="fld-in" id="peNum" value="${escH(r.numero||'')}"></div>
+      <div><label class="fld">Valor total (€)</label><input class="fld-in" id="peTot" inputmode="decimal" value="${r.total!=null?Number(r.total).toFixed(2).replace('.',','):''}"></div>
+      <div><label class="fld">Data da fatura</label><input class="fld-in" id="peData" type="date" value="${r.data||''}"></div>
+      <div><label class="fld">Pagar até</label><input class="fld-in" id="peVenc" type="date" value="${r.vencimento||''}"></div></div>
+    ${r.venc_origem?`<div style="font-size:11.5px;color:var(--muted);margin-top:4px">Prazo: ${escH(r.venc_origem)}</div>`:''}
+    <label class="fld">Clínica</label>${clinSel('peCl',r.clinica_id||'')}
+    <label class="fld">Notas</label><input class="fld-in" id="peNotas" value="${escH(r.notas||'')}">
+    <label class="chk"><input type="checkbox" id="peDD" ${r.debito_direto?'checked':''}>Débito direto</label>
+    ${ativa?`<div class="pgPayBox"><div style="font-weight:700;font-size:14px">Marcar como paga</div>
+        <div class="grid2"><div><label class="fld">Data do pagamento</label><input class="fld-in" id="pePagoEm" type="date" value="${pgHoje()}"></div>
+        <div><label class="fld">Como</label><select class="fld-in" id="pePagoComo">${PG_METODOS.map(x=>`<option${(r.debito_direto?x==='Débito direto':x==='TB CGD')?' selected':''}>${x}</option>`).join('')}</select></div></div>
+        <div id="peMovs" style="margin-top:8px;font-size:12.5px;color:var(--muted)">A procurar o pagamento nos extratos…</div>
+        <button class="btn" style="margin-top:10px;background:var(--gain)" onclick="pgPagar(${r.id})">✓ Paga</button></div>`
+      :`<button class="btn sec" style="margin-top:12px" onclick="pgReabrir(${r.id})">Voltar a pôr «a pagamento»</button>`}
+    <div class="btns"><button class="btn danger" onclick="pgAnular(${r.id})">${r.estado==='anulada'?'Apagar de vez':'Anular'}</button><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="pgSave(${r.id})">Guardar</button></div>`);
+  if(ativa)pgSugerirMov(r);
+}
+function pgNum(s){s=String(s||'').trim().replace(/\s|€/g,'');if(!s)return null;if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.');}const n=+s;return isFinite(n)?Math.round(n*100)/100:NaN;}
+function pgDadosForm(){
+  const t=pgNum($('peTot').value);if(Number.isNaN(t)){toast('Valor inválido');return null;}
+  return {fornecedor:$('peForn').value.trim()||null,nif:$('peNif').value.replace(/\D/g,'')||null,numero:$('peNum').value.trim()||null,total:t,
+    data:$('peData').value||null,vencimento:$('peVenc').value||null,clinica_id:$('peCl').value||null,notas:$('peNotas').value.trim()||null,debito_direto:$('peDD').checked};
+}
+async function pgSave(id){
+  const r=pgFind(id);const u=pgDadosForm();if(!u)return;
+  if(r.vencimento!==u.vencimento)u.venc_origem='alterado à mão';
+  if(r.estado==='por_confirmar'&&u.total!=null&&u.data&&u.vencimento){u.estado='por_pagar';u.aviso=null;}
+  const {error}=await sb.from('caixa_pagamentos').update(u).eq('id',id);if(error){toast('Erro: '+error.message);return;}
+  Object.assign(r,u);
+  if(u.nif&&u.fornecedor&&!(pgForn||[]).some(f=>f.nif===u.nif)){await sb.from('caixa_fornecedores').upsert({owner_id:UID,nif:u.nif,nome:u.fornecedor},{onConflict:'owner_id,nif',ignoreDuplicates:true});pgForn=null;}
+  closeSheet();toast('Guardado ✓');renderMod();
+}
+async function pgSugerirMov(r){
+  const box=$('peMovs');if(!box)return;
+  if(!r.total){box.textContent='';return;}
+  try{
+    const de=r.data||r.vencimento;const lo=-(+r.total)-0.011,hi=-(+r.total)+0.011;
+    const {data,error}=await sb.from('caixa_bancos_mov').select('id,data,banco,descricao,valor').gte('valor',lo).lte('valor',hi).gte('data',de).order('data').limit(6);
+    if(error)throw error;
+    const usados=new Set((pgRows||[]).map(x=>x.pago_mov_id).filter(Boolean));
+    const L=(data||[]).filter(m=>!usados.has(m.id));
+    box.innerHTML=L.length?`Encontrei no banco um pagamento com este valor:${L.map((m,i)=>`<label class="pgMov"><input type="radio" name="peMov" value="${m.id}" data-d="${m.data}" ${i===0?'checked':''} data-b="${m.banco}" onchange="$('pePagoEm').value=this.dataset.d;$('pePagoComo').value='TB '+this.dataset.b"><span><b>${dm(m.data)}/${m.data.slice(0,4)}</b> · ${m.banco} · ${escH(m.descricao)}</span></label>`).join('')}<label class="pgMov"><input type="radio" name="peMov" value=""><span>Nenhum destes</span></label>`
+      :'Ainda não há nos extratos um movimento com este valor (normal se o extrato deste mês ainda não foi importado).';
+    if(L.length&&$('pePagoEm')){$('pePagoEm').value=L[0].data;if(!r.debito_direto&&PG_METODOS.includes('TB '+L[0].banco))$('pePagoComo').value='TB '+L[0].banco;}
+  }catch(e){box.textContent='';}
+}
+async function pgPagar(id){
+  const r=pgFind(id);const u=pgDadosForm();if(!u)return;
+  const mv=document.querySelector('input[name=peMov]:checked');
+  Object.assign(u,{estado:'paga',aviso:null,pago_em:$('pePagoEm').value||pgHoje(),pago_como:$('pePagoComo').value,pago_mov_id:mv&&mv.value?+mv.value:null});
+  if(!u.vencimento)u.vencimento=u.pago_em;
+  const {error}=await sb.from('caixa_pagamentos').update(u).eq('id',id);if(error){toast('Erro: '+error.message);return;}
+  Object.assign(r,u);closeSheet();toast('Paga ✓ — o ficheiro vai para o arquivo Comprov_Pag_Fat do mês');renderMod();
+}
+async function pgAcertar(){
+  const pes=(pgRows||[]).filter(r=>r.estado==='paga'&&r.pago_como===PG_PESSOAL);if(!pes.length)return;
+  if(!confirm(`Marcar como acertados os ${pes.length} documentos pagos com a conta pessoal (${fmt(pes.reduce((a,r)=>a+(+r.total||0),0))})?`))return;
+  const {error}=await sb.from('caixa_pagamentos').update({pago_como:PG_ACERTADO}).in('id',pes.map(r=>r.id));if(error){toast('Erro: '+error.message);return;}
+  toast('Acerto registado ✓');renderMod();
+}
+async function pgReabrir(id){
+  const {error}=await sb.from('caixa_pagamentos').update({estado:'por_pagar',pago_em:null,pago_como:null,pago_mov_id:null}).eq('id',id);if(error){toast('Erro: '+error.message);return;}
+  closeSheet();toast('Voltou a «a pagamento»');renderMod();
+}
+async function pgAnular(id){
+  const r=pgFind(id);
+  if(r.estado==='anulada'){if(!confirm('Apagar este documento de vez da app? (O ficheiro no Dropbox fica em «Anuladas».)'))return;
+    if(r.doc_path)await sb.storage.from('comprovativos').remove([r.doc_path]);
+    const {error}=await sb.from('caixa_pagamentos').delete().eq('id',id);if(error){toast('Erro: '+error.message);return;}
+    closeSheet();toast('Apagado');renderMod();return;}
+  if(!confirm('Anular este documento? Sai da lista «A pagamento» e o ficheiro passa para «Anuladas» dentro da pasta Documentos a Pagamento. (Se já foi para o Bizdocs, apaga-a lá também.)'))return;
+  const {error}=await sb.from('caixa_pagamentos').update({estado:'anulada'}).eq('id',id);if(error){toast('Erro: '+error.message);return;}
+  closeSheet();toast('Anulado');renderMod();
+}
+async function pgAbrir(id){const r=pgFind(id);if(!r||!r.doc_path)return;const w=window.open('','_blank');
+  const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(r.doc_path,300);if(error){if(w)w.close();toast('Erro: '+error.message);return;}
+  if(w)w.location=data.signedUrl;else window.open(data.signedUrl,'_blank');}
+function pgNovo(){
+  openSheet(`<h3>Juntar documento à mão</h3><div class="sub">Para uma fatura em papel ou sem ficheiro. (O normal é pôr o ficheiro na pasta do Dropbox.)</div>
+    <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="pnForn"></div><div><label class="fld">NIF</label><input class="fld-in" id="pnNif" inputmode="numeric"></div>
+    <div><label class="fld">Número</label><input class="fld-in" id="pnNum"></div><div><label class="fld">Valor total (€)</label><input class="fld-in" id="pnTot" inputmode="decimal"></div>
+    <div><label class="fld">Data da fatura</label><input class="fld-in" id="pnData" type="date" value="${pgHoje()}"></div><div><label class="fld">Pagar até</label><input class="fld-in" id="pnVenc" type="date"></div></div>
+    <label class="fld">Ficheiro (opcional)</label><input class="fld-in" id="pnFile" type="file" accept="application/pdf,image/*">
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="pgNovoGuardar()">Guardar</button></div>`);
+}
+async function pgNovoGuardar(){
+  const t=pgNum($('pnTot').value);if(t==null||Number.isNaN(t)){toast('Falta o valor');return;}
+  const data=$('pnData').value||pgHoje();let venc=$('pnVenc').value;let orig='indicado à mão';
+  const nif=$('pnNif').value.replace(/\D/g,'')||null;const f=nif&&(await pgLoadForn()).find(x=>x.nif===nif);
+  if(!venc){const d=new Date(data+'T00:00:00');d.setDate(d.getDate()+((f&&f.prazo_dias!=null)?f.prazo_dias:30));venc=isoD(d);orig=(f&&f.prazo_dias!=null)?`prazo do fornecedor (${f.prazo_dias} dias)`:'30 dias';}
+  const row={owner_id:UID,fornecedor:$('pnForn').value.trim()||(f&&f.nome)||null,nif,numero:$('pnNum').value.trim()||null,total:t,data,vencimento:venc,venc_origem:orig,estado:'por_pagar',arquivado:true};
+  const file=$('pnFile').files[0];
+  if(file){const safe=file.name.normalize('NFKD').replace(/[^\w.\-]+/g,'_');const path=`${UID}/pagamentos/${data.slice(0,7)}/${crypto.randomUUID()}_${safe}`;
+    const {error:e1}=await sb.storage.from('comprovativos').upload(path,file,{contentType:file.type||'application/octet-stream'});if(e1){toast('Erro no ficheiro: '+e1.message);return;}
+    row.doc_path=path;row.ficheiro=file.name;}
+  const {error}=await sb.from('caixa_pagamentos').insert(row);if(error){toast('Erro: '+error.message);return;}
+  closeSheet();toast('Guardado ✓');renderMod();
+}
+async function pgHubStats(){
+  try{
+    const {data,error}=await sb.from('caixa_pagamentos').select('id,total,vencimento,estado,fornecedor,nif').in('estado',['por_pagar','por_confirmar']);
+    if(error)throw error;
+    const atr=data.filter(r=>pgDias(r.vencimento)<0), ok=data.filter(r=>!(pgDias(r.vencimento)<0)), sem7=ok.filter(r=>pgDias(r.vencimento)<=7);
+    const g=$('pgBadgeG'), v=$('pgBadgeR');
+    if(g){g.textContent=ok.length;g.classList.toggle('hidden',!ok.length);g.title=ok.length+' dentro do prazo';}
+    if(v){v.textContent=atr.length;v.classList.toggle('hidden',!atr.length);v.title=atr.length+' com o prazo ultrapassado';}
+    const s=$('hsPag');if(s)s.innerHTML=data.length?`<span class="pv">${eur0(data.reduce((a,r)=>a+(+r.total||0),0))}</span> a pagar`:'nada a pagar';
+    const lines=[];
+    if(atr.length)lines.push(['var(--danger)',`<b>Faturas em atraso:</b> <span>${(()=>{const n=[...new Set(atr.map(r=>r.fornecedor||('NIF '+r.nif)))];return n.slice(0,3).map(escH).join(', ')+(n.length>3?` e mais ${n.length-3}`:'');})()} <span class="pv">· ${eur0(atr.reduce((a,r)=>a+(+r.total||0),0))}</span></span>`]);
+    if(sem7.length)lines.push(['#e08a2c',`<b>A pagar esta semana:</b> <span>${sem7.length} documento${sem7.length===1?'':'s'} · <span class="pv">${eur0(sem7.reduce((a,r)=>a+(+r.total||0),0))}</span></span>`]);
+    const L=$('hubList');if(L&&lines.length)L.insertAdjacentHTML('afterbegin',lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join(''));
+  }catch(e){const s=$('hsPag');if(s)s.textContent=noTable(e)?'por ativar':'';}
+}
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
