@@ -3277,6 +3277,7 @@ function pgLinha(r,pagas){
   if(r.debito_direto)tags.push('<span class="tag">débito direto</span>');
   if(r.bizdocs_info&&/^erro/.test(r.bizdocs_info))tags.push('<span class="tag warn">Bizdocs: erro</span>');
   else if(r.bizdocs_info&&/^já/.test(r.bizdocs_info))tags.push('<span class="tag">já estava no Bizdocs</span>');
+  else if(!r.bizdocs_em&&r.estado==='por_confirmar'&&r.sha1)tags.push('<span class="tag warn">Bizdocs à espera</span>');
   else if(!r.bizdocs_em&&r.estado!=='anulada'&&r.sha1)tags.push('<span class="tag">a enviar ao Bizdocs</span>');
   if(pagas&&r.pago_como===PG_PESSOAL)tags.push('<span class="tag warn">a acertar</span>');
   if(r.clinica_id)tags.push(`<span class="tag">${escH(clinicById[r.clinica_id]||'')}</span>`);
@@ -3356,7 +3357,7 @@ function pgEdit(id){
   const r=pgFind(id);if(!r)return;const d=pgDias(r.vencimento);const ativa=PG_ATIVAS(r);
   openSheet(`<h3>${escH(pgNome(r))}</h3><div class="sub">${escH(r.ficheiro||'')}${r.nif?' · NIF '+escH(r.nif):''}${r.tipo_doc?' · '+escH(r.tipo_doc):''}<br>
       ${ativa&&r.vencimento?`<b style="color:var(--${d<0?'danger':d<=7?'warn':'gain'})">${d<0?`Atrasada há ${-d} dia${d===-1?'':'s'}`:d===0?'Vence hoje':`Faltam ${d} dia${d===1?'':'s'}`}</b> · `:''}Estado: ${PG_EST[r.estado]||r.estado}${r.pago_em?' a '+dm(r.pago_em)+'/'+r.pago_em.slice(0,4):''}${r.pago_como?' ('+escH(r.pago_como)+')':''}</div>
-    <div class="sub">Bizdocs: ${r.bizdocs_info?escH(r.bizdocs_info):r.bizdocs_em?'enviada a '+new Date(r.bizdocs_em).toLocaleDateString('pt-PT'):r.sha1?'vai ser enviada nos próximos minutos':'não enviada (documento juntado à mão)'}</div>
+    <div class="sub">Bizdocs: ${r.bizdocs_info?escH(r.bizdocs_info):r.bizdocs_em?'enviada a '+new Date(r.bizdocs_em).toLocaleDateString('pt-PT'):r.sha1&&r.estado==='por_confirmar'?'à espera — só segue depois de confirmares os dados (Confirmar e guardar)':r.sha1?'vai ser enviada nos próximos minutos':'não enviada (documento juntado à mão)'}</div>
     ${r.aviso?`<div class="warnBox" style="margin-top:6px">${escH(r.aviso)}</div>`:''}
     ${r.doc_path?`<button class="btn sec" style="margin-top:10px" onclick="pgAbrir(${r.id})">Ver documento</button>`:''}
     <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="peForn" value="${escH(r.fornecedor||'')}"></div>
@@ -3375,7 +3376,7 @@ function pgEdit(id){
         <div id="peMovs" style="margin-top:8px;font-size:12.5px;color:var(--muted)">A procurar o pagamento nos extratos…</div>
         <button class="btn" style="margin-top:10px;background:var(--gain)" onclick="pgPagar(${r.id})">✓ Paga</button></div>`
       :`<button class="btn sec" style="margin-top:12px" onclick="pgReabrir(${r.id})">Voltar a pôr «a pagamento»</button>`}
-    <div class="btns"><button class="btn danger" onclick="pgAnular(${r.id})">${r.estado==='anulada'?'Apagar de vez':'Anular'}</button><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="pgSave(${r.id})">Guardar</button></div>`);
+    <div class="btns"><button class="btn danger" onclick="pgAnular(${r.id})">${r.estado==='anulada'?'Apagar de vez':'Anular'}</button><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="pgSave(${r.id})">${r.estado==='por_confirmar'?'Confirmar e guardar':'Guardar'}</button></div>`);
   if(ativa)pgSugerirMov(r);
 }
 function pgNum(s){s=String(s||'').trim().replace(/\s|€/g,'');if(!s)return null;if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.');}const n=+s;return isFinite(n)?Math.round(n*100)/100:NaN;}
