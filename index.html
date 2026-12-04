@@ -959,6 +959,45 @@ function parseCGD(rows){
   return {valor:mont?val(mont[1]):null, data:data?data[1].split('-').reverse().join('-'):null, terminal:term?term[1]:null};
 }
 async function readText(file){const buf=await file.arrayBuffer();return new TextDecoder('iso-8859-1').decode(buf);}
+/* CSV «Data_Hora» da CGD (uma linha por operação). Igual ao parse_cgd_csv do automatismo (parsers.py):
+   - coluna 11 (D/C a seguir ao Montante): D = pagamento, C = estorno/anulação → desconta;
+   - vários fechos do TPA no mesmo dia vêm em ficheiros separados → soma-se tudo, sem repetir linhas iguais
+     (chave: data/hora, terminal, período, n.º op., montante, D/C). */
+function cgdLinhas(text){
+  const lines=String(text||'').split(/\r?\n/); const hi=lines.findIndex(l=>/^Data_Hora/i.test(l.trim())); if(hi<0) return null;
+  return lines.slice(hi+1).filter(l=>l.trim()).map(l=>l.split(';').map(x=>x.trim())).filter(c=>/^\d{2}-\d{2}-\d{4}/.test(c[0]));
+}
+function cgdAgrega(proprias,outros){
+  const num=s=>{s=String(s==null?'':s).trim();return s?(parseFloat(s.replace(/\./g,'').replace(',','.'))||0):0;};
+  const dias=new Set(proprias.map(c=>c[0].slice(0,10))), vistas=new Map(), deFora=new Set();
+  const chave=c=>[...c.slice(0,6),c[9]||'',c[10]||''].join('|');
+  proprias.forEach(c=>{const k=chave(c);if(!vistas.has(k))vistas.set(k,c);});
+  (outros||[]).filter(c=>dias.has(c[0].slice(0,10))).forEach(c=>{const k=chave(c);if(!vistas.has(k)){vistas.set(k,c);deFora.add(k);}});
+  const g={};
+  for(const [k0,c] of vistas){
+    const term=String(c[3]||'').replace(/\D/g,'').slice(-8), nome=TERMINALS[term]; if(!nome) continue;
+    const data=c[0].slice(0,10).split('-').reverse().join('-'), sign=/^c/i.test(c[10]||'')?-1:1;
+    const k=term+'|'+data;(g[k]=g[k]||{nome,data,gross:0,net:0,n:0,estornos:0,outros:0});
+    g[k].gross+=sign*num(c[9]); g[k].net+=sign*num(c[13]); g[k].n++;
+    if(sign<0)g[k].estornos++; if(deFora.has(k0))g[k].outros++;
+  }
+  Object.values(g).forEach(x=>{x.gross=Math.round(x.gross*100)/100;x.net=Math.round(x.net*100)/100;});
+  return Object.values(g);
+}
+/* CSV da CGD já importados antes (guardados em caixa_docs, tipo 'cgd') para os mesmos dias: outro fecho do TPA no mesmo dia */
+async function cgdGuardados(diasIso,excluir){
+  try{
+    const s=[...diasIso].sort(); const d0=new Date(s[0]+'T12:00'); d0.setDate(d0.getDate()-3);
+    const {data,error}=await sb.from('caixa_docs').select('path,filename,data').eq('tipo','cgd').gte('data',isoD(d0)).lte('data',s[s.length-1]);
+    if(error||!data) return [];
+    const out=[];
+    for(const d of data.filter(d=>/\.csv$/i.test(d.filename||''))){
+      const {data:b}=await sb.storage.from('comprovativos').download(d.path); if(!b) continue;
+      const L=cgdLinhas(new TextDecoder('iso-8859-1').decode(await b.arrayBuffer())); if(L) out.push(...L);
+    }
+    return out;
+  }catch(e){return [];}
+}
 function parseCGDcsv(text){
   const lines=text.split(/\r?\n/);
   const num=s=>{s=String(s==null?'':s).trim();return s?(parseFloat(s.replace(/\./g,'').replace(',','.'))||0):0;};
@@ -966,19 +1005,7 @@ function parseCGDcsv(text){
   const cleanTerm=s=>String(s==null?'':s).replace(/\D/g,'').slice(-8);
   const g={};
   // Formato 1: netbanco por transação (Data_Hora)
-  const hi=lines.findIndex(l=>/^Data_Hora/i.test(l.trim()));
-  if(hi>=0){
-    for(let i=hi+1;i<lines.length;i++){
-      const l=lines[i]; if(!l.trim()) continue;
-      const c=l.split(';').map(x=>x.trim());
-      if(!/^\d{2}-\d{2}-\d{4}/.test(c[0])) continue;
-      const term=cleanTerm(c[3]); const nome=TERMINALS[term]; if(!nome) continue;
-      const data=c[0].slice(0,10).split('-').reverse().join('-');
-      const k=term+'|'+data;(g[k]=g[k]||{nome,data,gross:0,net:0,n:0});
-      g[k].gross+=num(c[9]); g[k].net+=num(c[13]); g[k].n++;
-    }
-    return Object.values(g);
-  }
+  const dh=cgdLinhas(text); if(dh) return cgdAgrega(dh,[]);
   // Formato 2: "Consultar movimentos de TPA's" (agregado por período)
   const hj=lines.findIndex(l=>{const n=norm(l);return n.includes('montante')&&n.includes('liquido');});
   if(hj>=0){
@@ -1299,10 +1326,12 @@ async function saveLiq(){
 }
 async function handleCGD(files){const p=$('pC');p.textContent='A ler…';
   try{
-    let groups=[]; const errs=[]; const items=[];
+    let groups=[]; const errs=[]; const items=[]; const dh=[];
     for(const file of files){
       try{
-        if(/\.csv$/i.test(file.name)){const g=parseCGDcsv(await readText(file));groups=groups.concat(g);const ds=g.map(x=>x.data).filter(Boolean).sort();items.push({file,minDate:ds[0]||todayISO()});}
+        if(/\.csv$/i.test(file.name)){const txt=await readText(file), L=cgdLinhas(txt);
+          if(L){dh.push(...L);const ds=L.map(c=>c[0].slice(0,10).split('-').reverse().join('-')).sort();items.push({file,minDate:ds[0]||todayISO()});}
+          else{const g=parseCGDcsv(txt);groups=groups.concat(g);const ds=g.map(x=>x.data).filter(Boolean).sort();items.push({file,minDate:ds[0]||todayISO()});}}
         else{
           const c=parseCGD(await getRows(file));
           if(c.valor!=null&&c.data&&c.terminal){const nome=TERMINALS[c.terminal];if(nome){groups.push({nome,data:c.data,net:c.valor,gross:null,n:null});items.push({file,minDate:c.data});}else errs.push(`${file.name}: terminal ${c.terminal} não reconhecido`);}
@@ -1310,13 +1339,16 @@ async function handleCGD(files){const p=$('pC');p.textContent='A ler…';
         }
       }catch(e){errs.push(file.name+': '+e.message);}
     }
+    if(dh.length){const dias=new Set(dh.map(c=>c[0].slice(0,10).split('-').reverse().join('-')));
+      groups=groups.concat(cgdAgrega(dh,await cgdGuardados(dias)));}
     if(!groups.length){p.innerHTML='<span style="color:var(--danger)">'+(errs.join('<br>')||'Sem movimentos reconhecidos.')+'</span>';return;}
     pend.cgd=groups; pend.cgdItems=items;
     const outra=impClin&&groups.some(g=>g.nome!==impClin);
     const aviso=outra?`<div style="color:var(--warn);margin-bottom:6px">Nota: há movimentos de outra clínica; cada um é atribuído pela clínica do terminal.</div>`:'';
     let t=aviso+`<table><tr><th>Clínica</th><th>Data</th><th>MB real</th><th>Comissão</th></tr>`;
     groups.forEach(g=>{const com=(g.gross!=null)?(g.gross-g.net):null;
-      t+=`<tr><td>${g.nome}</td><td>${g.data}</td><td>${fmt(g.net)}</td><td>${com!=null?fmt(com):'—'}</td></tr>`;});
+      const nota=[g.estornos?`${g.estornos} estorno${g.estornos===1?'':'s'} descontado${g.estornos===1?'':'s'}`:'',g.outros?`somado com outro fecho já importado (${g.outros} op.)`:''].filter(Boolean).join(' · ');
+      t+=`<tr><td>${g.nome}</td><td>${g.data}${nota?`<br><small style="color:var(--muted)">${nota}</small>`:''}</td><td>${fmt(g.net)}</td><td>${com!=null?fmt(com):'—'}</td></tr>`;});
     t+=`</table>`;
     if(errs.length)t+=`<div style="color:var(--danger);margin:6px 0">${errs.join('<br>')}</div>`;
     t+=`<button class="btn" onclick="saveCGD()">Guardar MB real</button>`;
