@@ -231,6 +231,26 @@
   .hubSq.bnk{background:linear-gradient(145deg,#1d8a6a,#0b3b30)}
   .hubSq.fer{background:linear-gradient(145deg,#e08a2c,#9a4510)}
   .hubSq.pag{background:linear-gradient(145deg,#7a4fc9,#33195e)}
+  .finHubBox{max-width:900px;margin:12px auto 0}
+  .finHub{width:100%;border:none;border-radius:22px;padding:14px 16px;color:#fff;text-align:left;cursor:pointer;background:linear-gradient(145deg,#2f5d8a,#14263d);box-shadow:0 6px 18px rgba(7,28,40,.16);display:block}
+  .finHub:hover{box-shadow:0 10px 26px rgba(7,28,40,.26)}.finHub:active{transform:scale(.99)}
+  .finHub .finTop{display:flex;gap:12px;align-items:center}
+  .finHub .sq-ic{width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none}.finHub .sq-ic svg{width:28px;height:28px}
+  .finHub .sq-name{font-weight:700;font-size:16px}.finHub .sq-sub{font-size:12px;opacity:.85}
+  .finWarn{background:rgba(255,190,120,.25);border-radius:6px;padding:0 5px}
+  .finTot{text-align:right;flex:none}.finTot small{display:block;font-size:11px;opacity:.8}.finTot b{font-size:19px}
+  .finRows{margin-top:10px;display:grid;gap:7px}
+  .finRow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(50px,1fr) 78px;gap:10px;align-items:center;font-size:12.5px}
+  .finRow .fr-n b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.finRow .fr-n small{opacity:.75;font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fr-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}.fr-bar i{display:block;height:100%;border-radius:99px;background:#8fd3b6}
+  .finRow .fr-v{font-weight:600;white-space:nowrap;text-align:right}
+  .finCard .fr-bar.big{height:8px;margin-top:10px;background:var(--line)}.finCard .fr-bar.big i{background:#1d8a6a}
+  .finPct{font-size:22px;font-weight:700;color:#1d8a6a;text-align:right;line-height:1}.finPct small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+  .finKpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+  .finKpi>div{background:var(--bg);border-radius:12px;padding:8px 10px}.finKpi small{display:block;font-size:11px;color:var(--muted)}.finKpi b{font-size:15px}
+  .finOk{font-size:12.5px;margin-top:10px;color:#1d8a6a}.finNo{font-size:12.5px;margin-top:8px;color:var(--muted)}
+  .rvBlk{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+  .rvG{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hubBadge{position:absolute;z-index:2;min-width:30px;height:30px;padding:0 8px;border-radius:999px;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
   .hubBadge.r{top:10px;right:10px;background:#d92d20}
   .hubBadge.g{bottom:10px;right:10px;background:#16a34a}
@@ -2621,9 +2641,9 @@ function renderHub(){
   $('hubOpts').innerHTML=`<div class="hubGrid">
     ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg','<span class="hubBadge r hidden" id="efBadge"></span>')}
     ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk','<span class="hubBadge r hidden" id="exBadge"></span>')}
-    ${hubSq('fer','Mapa de férias','funcionários, férias previstas e gozadas',"openMod('ferias')",'hsFer')}
+    ${hubSq('fer','Funcionários e férias','mapa de férias, fichas e recibos de vencimento',"openMod('ferias')",'hsFer')}
     ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
-  </div><div class="hubList" id="hubList"></div>`;
+  </div><div id="finHub" class="finHubBox"></div><div class="hubList" id="hubList"></div>`;
   loadHubStats();
 }
 function goHub(){closeSheet();renderHub();show('scrHub');window.scrollTo(0,0);}
@@ -2658,13 +2678,14 @@ async function loadHubStats(){
   efHub();
   lbHub();
   exHub();
+  finHub();
 }
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
 let MOD='', MTAB='';
-const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Resumo'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
+const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Recibos','Resumo'],fin:['Em vigor','Terminados'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
 function openMod(m,tab){MOD=m;MTAB=tab||MOD_TABS[m][0];
-  $('modTitle').textContent={bancos:'Bancos',ferias:'Mapa de férias',pagar:'A pagamento'}[m];
+  $('modTitle').textContent={bancos:'Bancos',ferias:'Funcionários e férias',pagar:'A pagamento',fin:'Financiamentos'}[m];
   show('scrMod');renderMod();}
 function setMTab(t){MTAB=t;renderMod();}
 function renderMod(){
@@ -2673,7 +2694,8 @@ function renderMod(){
   $('modBody').innerHTML='<div class="card wide"><div class="empty">A carregar…</div></div>';
   const fn=MOD==='bancos'?{Balanço:bkBalanco,Movimentos:bkMovimentos,Importar:bkImportar,Extratos:bkExtratos,Estatísticas:bkStats,Regras:bkRegras}[MTAB]
                         :MOD==='pagar'?{'A pagar':pgAPagar,'Faturas em falta':pgFaltaFat,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
-                        :{Mapa:fmMapa,Funcionários:fmFuncionarios,Resumo:fmResumo}[MTAB];
+                        :MOD==='fin'?{'Em vigor':finEmVigor,Terminados:finTerminados}[MTAB]
+                        :{Mapa:fmMapa,Funcionários:fmFuncionarios,Recibos:fmRecibos,Resumo:fmResumo}[MTAB];
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
 /* folha (editor) */
@@ -3277,9 +3299,10 @@ function fmEditFn(id){
       <div><label class="fld">Data do documento</label><input class="fld-in" type="date" id="fdData" value="${f.data_admissao||todayISO()}"></div></div>
       <label class="drop" style="margin-top:10px;padding:12px"><input type="file" id="fdFile" accept="application/pdf,image/*" onchange="fdJuntar(${id},this)"><strong>Juntar ficheiro</strong> (PDF ou foto)</label>`
       :'<div style="font-size:12.5px;color:var(--muted);margin-top:4px">Guarda primeiro o funcionário; depois podes juntar o contrato.</div>'}</div>
+    ${id?`<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-weight:600;font-size:14px">Recibos de vencimento</div><div id="rvFnList" style="font-size:13px;margin-top:6px"><span style="color:var(--muted)">A carregar…</span></div></div>`:''}
     <div id="ffMsg"></div>
     <div class="btns">${id?`<button class="btn danger" onclick="fmDelFn(${id})">Apagar</button>`:''}<button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="fmSaveFn(${id})">Guardar</button></div>`);
-  if(id)fdLoad(id);
+  if(id){fdLoad(id);rvFnLista(id);}
   ['nif','niss'].forEach(k=>$('ff_'+k).addEventListener('input',()=>{const n=$('ff_nif').value,s=$('ff_niss').value;$('ffMsg').innerHTML=(n&&!nifOk(n)?'<div class="warnBox">O NIF não parece válido — confirma.</div>':'')+(s&&!nissOk(s)?'<div class="warnBox">O NISS não parece válido — confirma.</div>':'');}));
 }
 async function fmSaveFn(id){
@@ -3630,19 +3653,26 @@ const LB_DESDE='2026-11-01';
 const LEMBRETES=[
   {id:'hp',nome:'HP (HPCP Computing & Printing)',mov:/HPCP/i,nif:'513410651',forn:/hpcp|hewlett/i,dia:8,onde:'Descarregar no site da HP'},
   {id:'amazon',nome:'Amazon',mov:/AMAZON|AMZN/i,nif:null,forn:/amazon/i,dia:null,onde:'Descarregar na conta da Amazon (Encomendas › Fatura)'}];
+/* Todos os outros pagamentos no banco (desde FT_DESDE): a Contabilidade pede o documento de cada um.
+   Ficam de fora as categorias que não têm fatura. Ligação: fatura marcada como paga com esse movimento (pago_mov_id)
+   ou fatura com o mesmo valor e data até 120 dias antes / 15 dias depois. */
+const FT_DESDE='2026-12-01';
+const FT_SEM=new Set(['salarios','seg_social','impostos','financiamento','banco','interna','socios','ignorar']);
+const LB_GERAL={id:'geral',nome:'Outros pagamentos no banco',dia:null,onde:'Pôr a fatura ou recibo em Documentos a Pagamento (ou pedir ao fornecedor)'};
 let LB=null;
 async function lbCalc(rows){
   const hj=isoD(new Date());
-  const movs=(await fetchRange('caixa_bancos_mov','id,data,descricao,valor,banco','data',LB_DESDE,hj)).filter(m=>+m.valor<0);
+  const movs=(await fetchRange('caixa_bancos_mov','id,data,descricao,valor,banco,categoria,entidade','data',LB_DESDE<FT_DESDE?LB_DESDE:FT_DESDE,hj)).filter(m=>+m.valor<0);
   rows=rows||await pgLoad();
   let disp=new Set(),semTabela=false;
   try{const {data,error}=await sb.from('caixa_lembretes_disp').select('chave');if(error)throw error;disp=new Set((data||[]).map(x=>x.chave));}
   catch(e){if(noTable(e))semTabela=true;else throw e;}
   const usadas=new Set(), itens=[];
+  const ligados=new Set(); rows.forEach(r=>{if(r.pago_mov_id&&r.estado!=='anulada'){usadas.add(r.id);ligados.add(r.pago_mov_id);}});
   const addD=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return isoD(d);};
   for(const L of LEMBRETES){
     const fat=rows.filter(r=>r.estado!=='anulada'&&((L.nif&&r.nif===L.nif)||L.forn.test(r.fornecedor||'')));
-    for(const m of movs.filter(m=>L.mov.test(m.descricao||'')).sort((a,b)=>a.data.localeCompare(b.data))){
+    for(const m of movs.filter(m=>L.mov.test(m.descricao||'')&&!ligados.has(m.id)).sort((a,b)=>a.data.localeCompare(b.data))){
       const v=Math.abs(+m.valor);
       const f=fat.find(r=>!usadas.has(r.id)&&r.total!=null&&Math.abs(+r.total-v)<0.015&&r.data&&r.data>=addD(m.data,-20)&&r.data<=addD(m.data,45));
       if(f){usadas.add(f.id);continue;}
@@ -3663,14 +3693,62 @@ async function lbCalc(rows){
       }
     }
   }
-  return LB={itens,semTabela};
+  const ativas=rows.filter(r=>r.estado!=='anulada'&&r.estado!=='credito'), cands={};
+  for(const m of movs.filter(m=>m.data>=FT_DESDE&&!ligados.has(m.id)&&!FT_SEM.has(m.categoria)&&!LEMBRETES.some(L=>L.mov.test(m.descricao||''))).sort((a,b)=>a.data.localeCompare(b.data))){
+    const v=Math.abs(+m.valor);
+    const f=ativas.find(r=>!usadas.has(r.id)&&r.total!=null&&Math.abs(+r.total-v)<0.015&&r.data&&r.data>=addD(m.data,-120)&&r.data<=addD(m.data,15));
+    if(f){usadas.add(f.id);continue;}
+    // várias faturas do mesmo fornecedor pagas de uma vez (ex.: Align «INV MULTIPLE")
+    const c=lbDoForn(m,ativas.filter(r=>!usadas.has(r.id)&&r.total!=null&&r.data&&r.data>=addD(m.data,-120)&&r.data<=addD(m.data,5)));
+    const sub=lbSoma(c,v); if(sub){sub.forEach(r=>usadas.add(r.id));continue;}
+    if(disp.has('mov:'+m.id))continue;
+    cands[m.id]=c;
+    itens.push({L:LB_GERAL,m,v,prazo:null,atr:false,semCat:!m.categoria,nc:c.length});
+  }
+  return LB={itens,semTabela,cands,movs};
+}
+const LB_PAL_FRACAS=new Set(['unipessoal','sociedade','portugal','comercio','servicos','technology','technologies','limited','dental','clinica','compra','estrang','pagamento']);
+function lbDoForn(m,lista){
+  const d=(normTxt(m.descricao||'')+' '+normTxt(m.entidade||'')).toLowerCase();
+  return lista.filter(r=>normTxt(r.fornecedor||'').toLowerCase().split(/[^a-z0-9]+/).some(w=>w.length>=4&&!LB_PAL_FRACAS.has(w)&&d.includes(w))).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,14);
+}
+function lbSoma(c,v){ // conjunto de faturas cuja soma dá o valor do pagamento (até 14 faturas)
+  const n=c.length; if(n<2) return null; const t=c.map(r=>Math.round(+r.total*100)), alvo=Math.round(v*100);
+  for(let k=1;k<(1<<n);k++){let s=0;for(let i=0;i<n;i++)if(k&(1<<i))s+=t[i];if(Math.abs(s-alvo)<=1)return c.filter((_,i)=>k&(1<<i));}
+  return null;
+}
+function lbLigar(movId){
+  if(!LB)return; const m=(LB.movs||[]).find(x=>x.id===movId), c=LB.cands[movId]||[]; if(!m)return;
+  const v=Math.abs(+m.valor), como=/COMPRA/i.test(m.descricao||'')&&PG_METODOS.includes('Cartão de crédito '+m.banco)?'Cartão de crédito '+m.banco:'TB '+m.banco;
+  openSheet(`<h3>Que faturas paga este pagamento?</h3>
+    <div class="sub">${dm(m.data)}/${m.data.slice(0,4)} · ${escH(m.banco||'')} · ${escH(m.descricao||'')} · <b class="pv">${fmt(v)}</b></div>
+    <div style="font-size:12.5px;color:var(--muted);margin:8px 0">Marca as faturas incluídas (vê o comprovativo do fornecedor). As que ainda estão por pagar ficam pagas nesta data.</div>
+    ${c.map(r=>`<label class="pgMov"><input type="checkbox" class="lbChk" value="${r.id}" data-v="${+r.total}" onchange="lbLigarSoma(${v})"><span><b>${escH(r.numero||r.ficheiro||'')}</b> · ${dm(r.data)}/${r.data.slice(2,4)} · <span class="pv">${fmt(r.total)}</span>${r.estado==='paga'?' · já paga':''}</span></label>`).join('')}
+    <div id="lbSomaBox" style="font-size:13px;margin:10px 0"></div>
+    <label class="fld">Como foi pago</label><select class="fld-in" id="lbComo">${PG_METODOS.map(x=>`<option${x===como?' selected':''}>${x}</option>`).join('')}</select>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="lbLigarGravar(${movId})">Ligar</button></div>`);
+  lbLigarSoma(v);
+}
+function lbLigarSoma(v){
+  const s=[...document.querySelectorAll('.lbChk:checked')].reduce((a,x)=>a+(+x.dataset.v),0), dif=Math.round((v-s)*100)/100, b=$('lbSomaBox'); if(!b)return;
+  b.innerHTML=`Soma das marcadas: <b class="pv">${fmt(s)}</b> · ${Math.abs(dif)<0.015?'<span style="color:var(--gain)">bate certo ✓</span>':`<span style="color:var(--warn)">diferença ${fmt(dif)}${dif>0?' — falta fatura nesse valor':' — talvez haja nota de crédito'}</span>`}`;
+}
+async function lbLigarGravar(movId){
+  const m=(LB.movs||[]).find(x=>x.id===movId); const ids=[...document.querySelectorAll('.lbChk:checked')].map(x=>+x.value); if(!m||!ids.length){toast('Marca pelo menos uma fatura');return;}
+  const rows=(pgRows||[]).filter(r=>ids.includes(r.id)), como=$('lbComo').value;
+  for(const r of rows){
+    const u={pago_mov_id:movId}; if(r.estado==='por_pagar')Object.assign(u,{estado:'paga',aviso:null,pago_em:m.data,pago_como:como});
+    const {error}=await sb.from('caixa_pagamentos').update(u).eq('id',r.id); if(error){toast('Erro: '+error.message);return;}
+  }
+  closeSheet(); toast(`${rows.length} fatura${rows.length===1?'':'s'} ligada${rows.length===1?'':'s'} ao pagamento ✓`); renderMod();
 }
 const lbMesNome=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'}).replace(' de ',' ');
 async function pgFaltaFat(){
   const rows=await pgLoad(true);
   $('modBody').innerHTML=`<div class="card wide">
     <div class="pgHelp" style="margin-top:0"><b>Faturas que não chegam sozinhas.</b> A app compara as compras no banco com as faturas em «A pagar».
-      Vigia: ${LEMBRETES.map(L=>`<b>${escH(L.nome)}</b> (${L.dia?'até dia '+L.dia+' do mês seguinte':'sem prazo'})`).join(' · ')}.
+      Vigia: ${LEMBRETES.map(L=>`<b>${escH(L.nome)}</b> (${L.dia?'até dia '+L.dia+' do mês seguinte':'sem prazo'})`).join(' · ')}
+      e <b>todos os outros pagamentos</b> desde ${dm(FT_DESDE)}/${FT_DESDE.slice(0,4)} (fora salários, Segurança Social, impostos, créditos, comissões bancárias, transferências entre contas e sócios).
       Descarrega a fatura e põe-na em <b>Documentos a Pagamento</b>: quando entra (lida pelo NIF), sai desta lista sozinha.</div>
     <div id="lbBox"><div class="empty">A verificar…</div></div></div>`;
   lbRender(rows);
@@ -3680,25 +3758,27 @@ function lbAviso(rows){
   lbCalc(rows).then(e=>{
     if(!e.itens.length){box.innerHTML='';return;}
     const atr=e.itens.some(i=>i.atr);
-    box.innerHTML=`<div class="lbCard${atr?' atr':''}" style="cursor:pointer" onclick="setMTab('Faturas em falta')"><b>${e.itens.length} fatura${e.itens.length===1?'':'s'} em falta</b> <span style="font-size:12px;color:var(--muted)">(HP, Amazon…) · ver ›</span></div>`;
+    box.innerHTML=`<div class="lbCard${atr?' atr':''}" style="cursor:pointer" onclick="setMTab('Faturas em falta')"><b>${e.itens.length} fatura${e.itens.length===1?'':'s'} em falta</b> <span style="font-size:12px;color:var(--muted)">(pagamentos no banco sem documento) · ver ›</span></div>`;
   }).catch(err=>{console.warn('lembretes',err);box.innerHTML='';});
 }
 function lbRender(rows){
   const box=$('lbBox');if(!box)return;
   lbCalc(rows).then(e=>{
     if(!e.itens.length){box.innerHTML='<div class="efOk" style="margin-top:12px">Não falta nenhuma fatura ✓</div>';return;}
-    box.innerHTML=LEMBRETES.map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';
+    box.innerHTML=[...LEMBRETES,LB_GERAL].map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';
       const atr=it.some(i=>i.atr), prazo=it.map(i=>i.prazo).filter(Boolean).sort()[0];
       return `<div class="lbCard${atr?' atr':''}"><b>${escH(L.nome)}</b> <span class="tag ${atr?'warn':''}">${it.length}${prazo?(atr?' · prazo passou a '+dm(prazo):' · até '+dm(prazo)):''}</span>
         <div style="font-size:12px;color:var(--muted);margin:4px 0 2px">${escH(L.onde)}.</div>
         ${it.map(i=>i.mes
           ?`<div class="lbIt"><span>Nenhuma fatura de <b>${lbMesNome(i.mes)}</b><small>nem compra no banco desse mês · confirma no site${i.atr?'':' até '+dm(i.prazo)}</small></span><button class="efBtn" onclick="lbDispensar('mes:${L.id}:${i.mes}','Neste mês não houve compras/fatura?')">Não houve</button></div>`
+          :L===LB_GERAL
+          ?`<div class="lbIt"><span>${dm(i.m.data)} · <b>${escH(i.m.entidade||i.m.descricao||'')}</b> · <b class="pv">${fmt(i.v)}</b><small>${escH(i.m.banco||'')} · ${escH(i.m.descricao||'')} · ${i.nc?`<span style="color:var(--warn)">${i.nc===1?'1 fatura deste fornecedor com outro valor.':i.nc+' faturas deste fornecedor por ligar — várias pagas de uma vez?'} Toca em «Ligar faturas»</span> · `:''}${i.semCat?'<span style="color:var(--warn)">por classificar — se não tem fatura (salário, imposto…), classifica em Bancos e sai daqui</span>':escH(catN(i.m.categoria))}</small></span><span style="display:flex;flex-direction:column;gap:4px">${i.nc?`<button class="efBtn" onclick="lbLigar(${i.m.id})">Ligar faturas</button>`:''}<button class="efBtn" onclick="lbDispensar('mov:${i.m.id}','Este pagamento não precisa de documento?')">Dispensar</button></span></div>`
           :`<div class="lbIt"><span>Compra de ${dm(i.m.data)} · <b class="pv">${fmt(i.v)}</b><small>${escH(i.m.banco||'')} · ${escH(i.m.descricao||'')}</small></span><button class="efBtn" onclick="lbDispensar('mov:${i.m.id}')">Dispensar</button></div>`).join('')}</div>`;}).join('');
   }).catch(err=>{console.warn('lembretes',err);box.innerHTML='<div class="warnBox">Não foi possível verificar.</div>';});
 }
 async function lbHub(){
   try{const e=await lbCalc();if(!e.itens.length)return;
-    const partes=LEMBRETES.map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';const p=it.map(i=>i.prazo).filter(Boolean).sort()[0];return `${escH(L.nome.split(' ')[0])} ${it.length}${p?' (até '+dm(p)+')':''}`;}).filter(Boolean);
+    const partes=[...LEMBRETES,LB_GERAL].map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';const p=it.map(i=>i.prazo).filter(Boolean).sort()[0];return `${escH(L.nome.split(' ')[0])} ${it.length}${p?' (até '+dm(p)+')':''}`;}).filter(Boolean);
     const atr=e.itens.some(i=>i.atr);
     const L=$('hubList');if(L)L.insertAdjacentHTML('beforeend',`<div class="hubLine" style="cursor:pointer" onclick="openMod('pagar','Faturas em falta')"><span class="dot" style="background:${atr?'var(--danger)':'#e08a2c'}"></span><div><b>Faturas em falta:</b> <span>${partes.join(' · ')}</span></div></div>`);
   }catch(err){console.warn('lembretes',err);}
@@ -3745,6 +3825,266 @@ async function exHub(){
     if(!f.length)return;
     const L=$('hubList');if(L)L.insertAdjacentHTML('afterbegin',`<div class="hubLine" style="cursor:pointer" onclick="openMod('bancos','Extratos')"><span class="dot" style="background:${atr.length?'var(--danger)':'#e08a2c'}"></span><div><b>Extratos ${atr.length?'em falta':'a chegar'}:</b> <span>${f.map(x=>`${x.b} de ${x.mes.split(' ')[0]}${x.atr?'':' (até '+dm(x.prazo)+')'}`).join(' · ')}</span></div></div>`);
   }catch(err){console.warn('extratos em falta',err);}
+}
+
+/* =====================================================================
+   v04/12 — FINANCIAMENTOS (lidos da App de Despesas: tabelas financiamentos + prestacoes, só leitura)
+   O capital em dívida segue o plano de prestações (por data) e cada prestação é confirmada no extrato do banco.
+   ===================================================================== */
+let FIN=null;
+const finDig=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+const finSigla=s=>normTxt(s).split(/[^A-Z]+/).filter(w=>w.length>1).map(w=>w[0]).join('');
+async function finFetchAll(tab,cols,ord){const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(tab).select(cols).order(ord).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;}return out;}
+async function finLoad(force){
+  if(FIN&&!force)return FIN;
+  const hj=todayISO();
+  const [fs,ps]=await Promise.all([finFetchAll('financiamentos','*','nome'),finFetchAll('prestacoes','financiamento_id,num_prestacao,data_vencimento,valor_total,capital,juros,capital_final','data_vencimento')]);
+  let movs=[];try{movs=await fetchRange('caixa_bancos_mov','id,data,descricao,valor,banco,categoria,entidade','data',isoD(new Date(Date.now()-420*864e5)),hj);}catch(e){}
+  const iniMov=movs.reduce((m,x)=>!m||x.data<m?x.data:m,''), fimMov=movs.reduce((m,x)=>x.data>m?x.data:m,'');
+  const usados=new Set();
+  const L=fs.map(f=>{
+    const P=ps.filter(p=>p.financiamento_id===f.id);
+    const venc=P.filter(p=>p.data_vencimento<=hj), fut=P.filter(p=>p.data_vencimento>hj);
+    const ult=venc[venc.length-1]||null, prox=fut[0]||null;
+    const capFut=fut.reduce((a,p)=>a+(+p.capital||0),0);
+    const divida=!P.length?(+f.valor_em_divida||0):Math.max(ult?(+ult.capital_final||0):(+f.valor_total||0),capFut);
+    // movimentos do banco deste financiamento: n.º do contrato no descritivo, ou sigla da entidade (DLL = De Lage Landen)
+    const dg=finDig(f.num_contrato);
+    const siglas=String(f.entidade||'').split(/[^A-Za-z]+/).filter(w=>w.length>=2&&w.length<=4&&w===w.toUpperCase());
+    const prest=+f.prestacao_mensal||(prox&&+prox.valor_total)||(ult&&+ult.valor_total)||0;
+    const mine=movs.filter(m=>m.valor<0&&!usados.has(m.id)&&(
+      (dg.length>=5&&finDig(m.descricao).includes(dg))||
+      (siglas.length&&siglas.some(s=>finSigla(m.descricao).startsWith(s)||finSigla(m.entidade).startsWith(s))&&(!prest||(-m.valor>prest*.6&&-m.valor<prest*1.6)))));
+    mine.forEach(m=>usados.add(m.id));
+    // cada prestação já vencida (no período com extratos) tem de ter um débito no banco
+    const grandes=mine.filter(m=>!prest||-m.valor>=prest*.5).sort((a,b)=>a.data.localeCompare(b.data)), lig=new Set(), chk=[];
+    // só confere até ao último extrato importado do banco onde este financiamento é debitado
+    const bco=grandes.length?grandes[grandes.length-1].banco:null, fimB=bco?movs.filter(x=>x.banco===bco).reduce((m,x)=>x.data>m?x.data:m,''):fimMov;
+    const iniB=bco?movs.filter(x=>x.banco===bco).reduce((m,x)=>!m||x.data<m?x.data:m,''):iniMov;
+    venc.filter(p=>iniB&&p.data_vencimento>=iniB&&p.data_vencimento<=isoD(new Date(new Date(fimB+'T12:00:00').getTime()-4*864e5))).forEach(p=>{
+      const d0=new Date(p.data_vencimento+'T12:00:00').getTime();
+      const m=grandes.find(x=>!lig.has(x.id)&&Math.abs(new Date(x.data+'T12:00:00').getTime()-d0)<=14*864e5);
+      if(m)lig.add(m.id);chk.push({p,m:m||null});});
+    const ultBanco=grandes[grandes.length-1]||null;
+    const ativo=f.ativo!==false&&(fut.length>0||divida>0.01);
+    return {f,P,venc,fut,ult,prox,divida,prest,mine,chk,fimB,bco,falta:chk.filter(x=>!x.m).map(x=>x.p),semCat:mine.filter(m=>m.categoria!=='financiamento'),ultBanco,ativo,
+      fim:(P.length?P[P.length-1].data_vencimento:f.data_fim)||null,pct:+f.valor_total?Math.max(0,Math.min(100,Math.round((1-divida/+f.valor_total)*100))):null};
+  }).sort((a,b)=>b.divida-a.divida);
+  FIN={L,fimMov};return FIN;
+}
+const FIN_IC='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 5l9 5.5"/><path d="M5 10.5v7.5M19 10.5v7.5M3.5 20.5h17"/><circle cx="12" cy="14.2" r="3.3"/><path d="M12 12.6v3.2M11 13.4h1.6a.7.7 0 0 1 0 1.4"/></svg>';
+function finMesTxt(iso){if(!iso)return '—';const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('pt-PT',{month:'short',year:'numeric'}).replace('.','');}
+async function finHub(){
+  const box=$('finHub');if(!box)return;
+  try{const {L}=await finLoad(true);const A=L.filter(x=>x.ativo);if(!A.length){box.innerHTML='';return;}
+    const tot=A.reduce((a,x)=>a+x.divida,0), mes=A.reduce((a,x)=>a+(x.prest||0),0), falta=A.reduce((a,x)=>a+x.falta.length,0);
+    box.innerHTML=`<button class="finHub" onclick="openMod('fin')">
+      <div class="finTop"><div class="sq-ic">${FIN_IC}</div><div style="flex:1;min-width:0"><div class="sq-name">Financiamentos</div><div class="sq-sub">${A.length} em vigor · ${eur0(mes)}/mês${falta?` · <span class="finWarn">${falta} prestaç${falta>1?'ões':'ão'} sem débito no banco</span>`:''}</div></div>
+        <div class="finTot"><small>capital em dívida</small><b class="pv">${eur0(tot)}</b></div></div>
+      <div class="finRows">${A.map(x=>`<div class="finRow"><div class="fr-n"><b>${escH(x.f.nome)}</b><small>${escH(x.f.entidade||'')}${x.prox?` · próx. ${dm(x.prox.data_vencimento)}`:''}</small></div>
+        <div class="fr-bar"><i style="width:${x.pct??0}%"></i></div><div class="fr-v pv">${eur0(x.divida)}</div></div>`).join('')}</div></button>`;
+  }catch(e){box.innerHTML='';console.warn('financiamentos',e);}
+}
+async function finEmVigor(){return finRender(true);}
+async function finTerminados(){return finRender(false);}
+async function finRender(vig){
+  const {L,fimMov}=await finLoad(true);const A=L.filter(x=>x.ativo===vig);
+  const tot=A.reduce((a,x)=>a+x.divida,0), mes=A.reduce((a,x)=>a+(x.prest||0),0);
+  const card=x=>{const f=x.f;const fid=String(f.id).replace(/'/g,'');
+    const prox12=x.fut.slice(0,12);
+    return `<div class="card wide finCard">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><h2 style="margin:0">${escH(f.nome)}</h2>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${escH([f.entidade,f.num_contrato?'contrato '+f.num_contrato:'',f.clinica&&f.clinica!=='Ambas'?f.clinica:''].filter(Boolean).join(' · '))}</div></div>
+        ${x.pct!=null?`<div class="finPct">${x.pct}%<small>pago</small></div>`:''}</div>
+      <div class="fr-bar big"><i style="width:${x.pct??0}%"></i></div>
+      <div class="finKpi"><div><small>Em dívida</small><b class="pv">${fmt(x.divida)}</b></div><div><small>Prestação</small><b>${fmt(x.prest)}</b></div>
+        <div><small>Próxima</small><b>${x.prox?fmtD(x.prox.data_vencimento):'—'}</b></div><div><small>Termina</small><b>${finMesTxt(x.fim)}</b><small>${x.fut.length?x.fut.length+' por pagar':''}</small></div></div>
+      ${x.ultBanco?`<div class="finOk">✓ Último débito no banco: <b>${fmtD(x.ultBanco.data)}</b> · ${fmt(-x.ultBanco.valor)} <span style="color:var(--muted)">(${escH(x.ultBanco.banco)} · ${escH(x.ultBanco.descricao)})</span></div>`
+        :(x.P.length&&vig?'<div class="finNo">Ainda não encontrei débitos deste financiamento nos extratos.</div>':'')}
+      ${x.falta.length?`<div class="warnBox" style="margin-top:8px">Sem débito no banco: ${x.falta.map(p=>`<b>${fmtD(p.data_vencimento)}</b> (${fmt(p.valor_total)})`).join(', ')}. Confirma no extrato${x.fimB?` (extratos ${escH(x.bco||'')} importados até ${fmtD(x.fimB)})`:''}.</div>`:''}
+      ${x.semCat.length?`<div class="finNo">${x.semCat.length} débito${x.semCat.length>1?'s':''} deste financiamento no banco ainda sem a categoria «Créditos e leasing». <button class="logout" style="color:var(--accent)" onclick="finClassificar('${fid}')">Classificar</button></div>`:''}
+      ${prox12.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Próximas prestações (plano)</summary>
+        <div class="tw"><table><tr><th>N.º</th><th>Data</th><th>Prestação</th><th>Capital</th><th>Juros</th><th>Fica em dívida</th></tr>
+        ${prox12.map(p=>`<tr><td>${p.num_prestacao??''}</td><td>${fmtD(p.data_vencimento)}</td><td>${fmt(p.valor_total)}</td><td>${fmt(p.capital)}</td><td>${fmt(p.juros)}</td><td class="pv">${fmt(p.capital_final)}</td></tr>`).join('')}</table></div></details>`:''}
+      ${x.chk.length?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Prestações vencidas e débitos no banco (${x.chk.length-x.falta.length}/${x.chk.length})</summary>
+        <div class="tw"><table><tr><th>Vencimento</th><th>Plano</th><th>Banco</th><th>Débito</th></tr>
+        ${x.chk.slice().reverse().map(c=>`<tr><td>${fmtD(c.p.data_vencimento)}</td><td>${fmt(c.p.valor_total)}</td><td>${c.m?fmtD(c.m.data):'<span style="color:var(--danger)">não encontrado</span>'}</td><td>${c.m?fmt(-c.m.valor):''}</td></tr>`).join('')}</table></div></details>`:''}
+      ${f.notas?`<div style="font-size:12px;color:var(--muted);margin-top:8px">${escH(f.notas)}</div>`:''}
+    </div>`;};
+  $('modBody').innerHTML=`<div class="card wide"><div class="finKpi" style="margin:0"><div><small>${vig?'Em vigor':'Terminados'}</small><b>${A.length}</b></div>${vig?`<div><small>Capital em dívida</small><b class="pv">${fmt(tot)}</b></div><div><small>Prestações por mês</small><b>${fmt(mes)}</b></div>`:''}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">O capital em dívida acompanha o plano de prestações e atualiza-se sozinho a cada data de vencimento. Cada prestação é confirmada com os débitos dos extratos importados em Bancos. Os financiamentos e os planos vêm da <b>App de Despesas</b>: é lá que se criam ou corrigem.</div></div>
+    ${A.map(card).join('')||`<div class="card wide"><div class="empty">${vig?'Sem financiamentos em vigor.':'Sem financiamentos terminados.'}</div></div>`}`;
+}
+const fmtD=iso=>iso?iso.split('-').reverse().join('/'):'—';
+async function finClassificar(fid){
+  const x=FIN&&FIN.L.find(y=>String(y.f.id)===fid);if(!x||!x.semCat.length)return;
+  if(!confirm(`Classificar ${x.semCat.length} débito(s) como «Créditos e leasing» · ${x.f.nome}?`))return;
+  const {error}=await sb.from('caixa_bancos_mov').update({categoria:'financiamento',entidade:x.f.nome}).in('id',x.semCat.map(m=>m.id));
+  if(error){toast('Erro: '+error.message);return;}
+  try{if(typeof bkRows!=='undefined')bkRows=null;}catch(e){}
+  toast('Classificados ✓');renderMod();
+}
+
+/* =====================================================================
+   v04/12 — RECIBOS DE VENCIMENTO: lê o PDF da contabilidade (uma página por funcionário) e preenche o formulário
+   ===================================================================== */
+const RV_MESES=['JANEIRO','FEVEREIRO','MARCO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const RV_CAMPOS=[['vencimento','Vencimento base'],['sub_alimentacao','Subs. alimentação / cartão refeição'],['sub_ferias','Subsídio de férias'],['sub_natal','Subsídio de Natal'],['diuturnidades','Diuturnidades'],['outros_abonos','Outros abonos (prémios, falhas…)'],['total_abonos','Total ilíquido (abonos)'],
+  ['tsu_trab','Segurança Social do funcionário (11%)'],['irs','Retenção de IRS'],['outros_descontos','Outros descontos (faltas, baixas…)'],['total_descontos','Total de descontos'],['liquido','Líquido do recibo'],['vale_refeicao','Pago em cartão refeição'],['a_transferir','A transferir para o funcionário'],['tsu_empresa','Segurança Social da empresa (23,75%)'],['custo_total','Custo total para a empresa']];
+let rvAno=new Date().getFullYear(), rvRows=null, rvLidos=[];
+const rvNum=s=>{s=String(s||'').replace(/\s/g,'');return /^-?\d{1,3}(\.\d{3})*,\d{2}$|^-?\d+,\d{2}$/.test(s)?+(s.replace(/\./g,'').replace(',','.')):null;};
+const r2=x=>Math.round((+x||0)*100)/100;
+async function rvParsePDF(buf){
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise, out=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const pg=await pdf.getPage(p), vp=pg.getViewport({scale:1}), H=vp.height, Wd=vp.width, tc=await pg.getTextContent();
+    let ws=[];tc.items.forEach(i=>{const s=String(i.str);if(!s.trim())return;const x0=i.transform[4],y=H-i.transform[5],cw=s.length?i.width/s.length:0;
+      // partir os pedaços em palavras (o pdf.js às vezes junta várias colunas num só pedaço)
+      let pos=0;s.split(/(\s+)/).forEach(t=>{if(t.trim())ws.push({t,x:x0+pos*cw,xr:x0+(pos+t.length)*cw,y});pos+=t.length;});});
+    if(Wd>H)ws=ws.filter(w=>w.x<Wd/2);   // original e duplicado lado a lado: fica o da esquerda
+    const r=rvParsePage(ws);if(r){r.pagina=p;out.push(r);}
+  }
+  return out;
+}
+function rvParsePage(ws){
+  const lines=[];ws.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(w=>{let l=lines.find(l=>Math.abs(l.y-w.y)<2.5);if(!l){l={y:w.y,w:[]};lines.push(l);}l.w.push(w);});
+  lines.forEach(l=>{l.w.sort((a,b)=>a.x-b.x);l.t=l.w.map(w=>w.t).join(' ');l.n=normTxt(l.t);});lines.sort((a,b)=>a.y-b.y);
+  const all=lines.map(l=>l.n).join('\n');if(!/RECIBO/.test(all)||!/VENCIMENTO/.test(all))return null;
+  const R={linhas:[],avisos:[]};
+  const mm=all.match(new RegExp('('+RV_MESES.join('|')+')\\s+DE\\s+(\\d{4})'));if(mm){R.mes=RV_MESES.indexOf(mm[1])+1;R.ano=+mm[2];}
+  // tipo de recibo: por baixo do título vem «Mensal», «Subs.Natal», «Subs.Férias»…
+  const tit=lines.find(l=>/RECIBO DE VENCIMENTO/.test(l.n)), tx=tit?tit.w[0].x-40:250;
+  const tp=normTxt(ws.filter(w=>tit&&w.y>tit.y+4&&w.y<tit.y+22&&w.x>=tx).map(w=>w.t).join(' '));
+  R.tipo=/NATAL/.test(tp)?'Natal':/FERIAS/.test(tp)?'Férias':'Mensal';
+  let m;
+  const lt=k=>lines.find(l=>l.n.includes(k));
+  if(m=all.match(/FUNCIONARIO\s+(\d+)\s+([^\n]+)/)){R.num=m[1];}
+  const lf=lines.find(l=>/^FUNCIONARIO\s+\d+/.test(l.n));if(lf)R.nome=lf.w.slice(2).map(w=>w.t).join(' ').trim();
+  const lc=lt('CATEGORIA');if(lc)R.categoria=lc.w.filter(w=>w.x>lc.w[0].xr+2&&!/RETRIB/i.test(w.t)).filter((w,i,a)=>!rvNum(w.t)).map(w=>w.t).join(' ').trim()||null;
+  if(m=all.match(/DATA ADMISSAO:?\s*(\d{2})\/(\d{2})\/(\d{4})/))R.data_admissao=`${m[3]}-${m[2]}-${m[1]}`;
+  if(m=all.match(/N.?\s?SEG\.?\s?SOCIAL\s+(\d{11})/))R.niss=m[1];
+  if(m=all.match(/N.?\s?CONTRIBUINTE\s+(\d{9})/))R.nif=m[1];
+  const near=k=>{const w0=ws.find(w=>normTxt(w.t).startsWith(k));if(!w0)return null;const c=ws.filter(w=>w.x>w0.x&&w.y>=w0.y-3&&w.y<=w0.y+5&&rvNum(w.t)!=null).sort((a,b)=>Math.abs(a.y-w0.y)-Math.abs(b.y-w0.y)||a.x-b.x)[0];return c?rvNum(c.t):null;};
+  R.retrib_mensal=near('RETRIB');const lh=lt('HORAS P/SEMANA');if(lh){const v=lh.w.map(w=>rvNum(w.t)).filter(v=>v!=null);R.horas_semana=v.length?v[v.length-1]:null;}
+  // corpo: entre o cabeçalho das colunas e o fim das linhas
+  const hd=lines.find(l=>l.n.includes('ABONOS')&&l.n.includes('DESCONTOS'));const ltot=lt('TOTAL DO RECIBO');
+  if(!hd||!ltot){R.avisos.push('Não encontrei a tabela de abonos e descontos.');return R;}
+  const body=lines.filter(l=>l.y>hd.y+2&&l.y<ltot.y-2);
+  const ents=[];body.forEach(l=>{if(/^\d{3}$/.test(l.w[0].t)&&l.w.length>1)ents.push({cod:l.w[0].t,ls:[l]});else if(ents.length&&l.y-ents[ents.length-1].ls[0].y<9)ents[ents.length-1].ls.push(l);});
+  const xAb=(hd.w.find(w=>/^abonos$/i.test(w.t))||{}).x, xDe=(hd.w.find(w=>/^descontos$/i.test(w.t))||{}).x, xQt=(hd.w.find(w=>/^qtd$/i.test(w.t))||{}).x;
+  ents.forEach(e=>{const W=e.ls.flatMap(l=>l.w);e.desc=e.ls[0].w.slice(1).filter(w=>rvNum(w.t)==null&&(!xQt||w.x<xQt-8)).map(w=>w.t).join(' ').replace(/\s+(Dias|UNI|Diut\.?)$/i,'').trim();
+    const nums=W.filter(w=>rvNum(w.t)!=null).sort((a,b)=>a.x-b.x);e.last=nums[nums.length-1]||null;e.nums=nums;});
+  const ref=ents.find(e=>/^VENCIMENTO|ORDENADO/.test(normTxt(e.desc))), tsuE=ents.find(e=>/SOCIAL|TSU/.test(normTxt(e.desc)));
+  const minX=xAb?xAb-25:(ref&&ref.last?ref.last.x-20:Infinity);
+  const corte=(xAb&&xDe)?(xAb+xDe)/2+12:(ref&&tsuE&&ref.last&&tsuE.last?(ref.last.xr+tsuE.last.xr)/2:Infinity);
+  const S={vencimento:0,sub_alimentacao:0,sub_ferias:0,sub_natal:0,diuturnidades:0,outros_abonos:0,tsu_trab:0,irs:0,outros_descontos:0};
+  ents.forEach(e=>{const a=e.last&&e.last.x>=minX?e.last:null;const v=a?rvNum(a.t):0;const des=a&&(a.x>=corte||a.xr>=corte+20);
+    R.linhas.push({cod:e.cod,desc:e.desc,abono:a&&!des?v:null,desconto:des?v:null});if(!a)return;const d=normTxt(e.desc);
+    if(!des){if(/^VENCIMENTO|^ORDENADO|SALARIO BASE/.test(d))S.vencimento+=v;else if(/ALIMENT|REFEI/.test(d))S.sub_alimentacao+=v;else if(/NATAL/.test(d))S.sub_natal+=v;else if(/FERIAS/.test(d))S.sub_ferias+=v;else if(/DIUTURN/.test(d))S.diuturnidades+=v;else S.outros_abonos+=v;}
+    else{if(/SOCIAL|TSU|SEG\.? ?SOC/.test(d))S.tsu_trab+=v;else if(/I\.?\s?R\.?\s?S/.test(d))S.irs+=v;else S.outros_descontos+=v;}});
+  Object.assign(R,Object.fromEntries(Object.entries(S).map(([k,v])=>[k,r2(v)])));
+  // totais: a linha acima de «Sub-total» tem total de abonos e de descontos; a linha abaixo de «TOTAL DO RECIBO» tem sub-total, [cartão refeição], total
+  const vals=l=>l?l.w.map(w=>rvNum(w.t)).filter(v=>v!=null):[];
+  const below=lines.filter(l=>l.y>ltot.y+2&&l.y<ltot.y+30&&vals(l).length)[0], vb=vals(below);
+  if(vb.length){R.liquido=vb[vb.length-1];R.a_transferir=vb[0];R.vale_refeicao=vb.length>=3?vb[1]:(vb.length===2&&Math.abs(vb[0]-vb[1])>0.005?r2(vb[1]-vb[0]):0);}
+  const above=lines.filter(l=>l.y<ltot.y-2&&l.y>ltot.y-45&&vals(l).length>=2).pop(), va=vals(above);
+  if(va.length>=2){R.total_abonos=va[va.length-2];R.total_descontos=va[va.length-1];}
+  else{R.total_abonos=r2(S.vencimento+S.sub_alimentacao+S.sub_ferias+S.sub_natal+S.diuturnidades+S.outros_abonos);R.total_descontos=r2(S.tsu_trab+S.irs+S.outros_descontos);}
+  const sa=r2(S.vencimento+S.sub_alimentacao+S.sub_ferias+S.sub_natal+S.diuturnidades+S.outros_abonos), sd=r2(S.tsu_trab+S.irs+S.outros_descontos);
+  if(Math.abs(sa-R.total_abonos)>0.02)R.avisos.push(`As linhas de abonos somam ${fmt(sa)} e o total diz ${fmt(R.total_abonos)}: confirma.`);
+  if(Math.abs(sd-R.total_descontos)>0.02)R.avisos.push(`As linhas de descontos somam ${fmt(sd)} e o total diz ${fmt(R.total_descontos)}: confirma.`);
+  if(R.liquido!=null&&Math.abs(r2(R.total_abonos-R.total_descontos)-R.liquido)>0.02)R.avisos.push('Abonos − descontos não dá o líquido: confirma.');
+  rvCalc(R);return R;
+}
+function rvCalc(R){R.tsu_empresa=r2((+R.tsu_trab||0)*23.75/11);R.custo_total=r2((+R.total_abonos||0)+R.tsu_empresa);return R;}
+function rvMatchFn(R){
+  const F=fnCache||[];let f=R.nif&&F.find(x=>x.nif&&x.nif.replace(/\D/g,'')===R.nif);if(f)return f;
+  f=R.niss&&F.find(x=>x.niss&&x.niss.replace(/\D/g,'')===R.niss);if(f)return f;
+  const tk=s=>normTxt(s).split(' ').filter(w=>w.length>=3&&!['DOS','DAS'].includes(w));const a=tk(R.nome);
+  let best=null,bs=0;F.forEach(x=>{const b=new Set(tk(x.nome));const s=a.filter(w=>b.has(w)).length;if(s>bs){bs=s;best=x;}});return bs>=2?best:null;
+}
+async function rvLoad(){rvRows=await fetchRange('caixa_recibos_venc','*','ano',rvAno,rvAno);return rvRows;}
+async function fmRecibos(){
+  await fnLoad();await rvLoad();
+  const F=fnCache.filter(f=>f.ativo||rvRows.some(r=>r.funcionario_id===f.id));
+  const meses=[...new Set(rvRows.map(r=>r.mes))].sort((a,b)=>a-b);
+  const cel=(f,mi)=>{const rs=rvRows.filter(r=>r.funcionario_id===f.id&&r.mes===mi);if(!rs.length)return '<td style="color:var(--muted)">—</td>';
+    return `<td>${rs.map(r=>`<a href="#" onclick="rvVer(${r.id});return false" class="pv">${Math.round(r.liquido||0).toLocaleString('pt-PT')}</a>${r.tipo!=='Mensal'?'<small> '+escH(r.tipo)+'</small>':''}`).join('<br>')}</td>`;};
+  const soma=(k,mi)=>rvRows.filter(r=>mi==null||r.mes===mi).reduce((a,r)=>a+(+r[k]||0),0);
+  $('modBody').innerHTML=`<div class="card wide"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Recibos de vencimento</h2>
+      <select class="fld-in" style="width:auto;margin:0" onchange="rvAno=+this.value;renderMod()">${[rvAno+1,rvAno,rvAno-1,rvAno-2].map(a=>`<option${a===rvAno?' selected':''}>${a}</option>`).join('')}</select></div>
+    <label class="drop" style="margin-top:12px;padding:14px"><input type="file" accept="application/pdf" multiple onchange="rvJuntar(this)"><strong>Juntar recibos de vencimento</strong> (PDF da contabilidade — pode ter todos os funcionários num só ficheiro)</label>
+    ${meses.length?`<div class="tw" style="margin-top:12px"><table class="salT"><tr><th>Funcionário · líquido</th>${meses.map(i=>`<th>${MES_ABBR[i-1]}</th>`).join('')}</tr>
+      ${F.map(f=>`<tr><td style="white-space:nowrap">${escH(f.nome.split(' ').filter(Boolean).slice(0,1).concat(f.nome.split(' ').filter(Boolean).slice(-1)).join(' '))}</td>${meses.map(i=>cel(f,i)).join('')}</tr>`).join('')}
+      <tr class="tot"><td>Ilíquido</td>${meses.map(i=>`<td class="pv">${Math.round(soma('total_abonos',i)).toLocaleString('pt-PT')}</td>`).join('')}</tr>
+      <tr class="tot"><td>Custo empresa</td>${meses.map(i=>`<td class="pv">${Math.round(soma('custo_total',i)).toLocaleString('pt-PT')}</td>`).join('')}</tr></table></div>
+      <div class="finKpi"><div><small>Ilíquido ${rvAno}</small><b class="pv">${fmt(soma('total_abonos'))}</b></div><div><small>IRS retido</small><b class="pv">${fmt(soma('irs'))}</b></div><div><small>Seg. Social (func. + empresa)</small><b class="pv">${fmt(soma('tsu_trab')+soma('tsu_empresa'))}</b></div><div><small>Custo total</small><b class="pv">${fmt(soma('custo_total'))}</b></div></div>`
+      :`<div class="empty">Ainda sem recibos de ${rvAno}. Junta o PDF que a contabilidade envia todos os meses.</div>`}
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">Toca num valor para ver o recibo completo. O custo para a empresa soma ao ilíquido a Segurança Social da empresa (23,75%).</div></div>`;
+}
+async function rvJuntar(inp){
+  const files=[...(inp.files||[])];if(!files.length)return;await fnLoad();rvLidos=[];
+  openSheet('<h3>Recibos de vencimento</h3><div class="empty">A ler…</div>');
+  try{for(const file of files){const buf=await file.arrayBuffer();const recs=await rvParsePDF(buf.slice(0));
+      if(!recs.length){toast(`«${file.name}» não parece um recibo de vencimento`);continue;}
+      recs.forEach(r=>{r.file=file;r.fn=rvMatchFn(r);rvLidos.push(r);});}
+  }catch(e){openSheet(`<h3>Recibos de vencimento</h3><div class="warnBox">Não consegui ler o PDF: ${escH(e.message||e)}</div><div class="btns"><button class="btn" onclick="closeSheet()">Fechar</button></div>`);return;}
+  inp.value='';if(!rvLidos.length){closeSheet();return;}
+  const ex={};try{const anos=[...new Set(rvLidos.map(r=>r.ano))];const {data}=await sb.from('caixa_recibos_venc').select('funcionario_id,ano,mes,tipo').in('ano',anos);(data||[]).forEach(r=>ex[r.funcionario_id+'|'+r.ano+'|'+r.mes+'|'+r.tipo]=1);}catch(e){}
+  rvForm(ex);
+}
+function rvForm(ex){
+  const fOpt=sel=>`<option value="">— escolher —</option>`+(fnCache||[]).map(f=>`<option value="${f.id}"${sel===f.id?' selected':''}>${escH(f.nome)}</option>`).join('');
+  const blk=(r,i)=>{const fid=r.fn&&r.fn.id;const fic=r.fn?[['nif','NIF',r.nif],['niss','NISS',r.niss],['data_admissao','data de admissão',r.data_admissao],['funcao','função',r.categoria]].filter(([k,,v])=>v&&!r.fn[k]):[];
+    return `<div class="rvBlk" id="rvB${i}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${escH(r.nome||'?')}</b><span style="color:var(--muted);font-size:12.5px">${r.mes?MES_ABBR[r.mes-1]+' '+r.ano:'mês?'} · pág. ${r.pagina}</span></div>
+      <div class="grid2"><div><label class="fld">Funcionário na app</label><select class="fld-in" id="rvF${i}">${fOpt(fid)}</select></div>
+        <div><label class="fld">Mês</label><input class="fld-in" type="month" id="rvM${i}" value="${r.ano&&r.mes?r.ano+'-'+String(r.mes).padStart(2,'0'):''}"></div></div>
+      ${!r.fn?'<div class="warnBox">Não encontrei este nome nos funcionários: escolhe acima.</div>':''}
+      ${fid&&ex[fid+'|'+r.ano+'|'+r.mes+'|'+r.tipo]?'<div class="warnBox">Já existe o recibo deste mês: vai ser substituído.</div>':''}
+      ${r.avisos.map(a=>`<div class="warnBox">${escH(a)}</div>`).join('')}
+      <div class="grid2 rvG">${RV_CAMPOS.map(([k,l])=>`<div><label class="fld">${l}</label><input class="fld-in pv" inputmode="decimal" id="rv_${k}_${i}" value="${r[k]!=null?String(r[k]).replace('.',','):''}"${['tsu_empresa','custo_total'].includes(k)?' style="background:var(--bg)"':''} oninput="rvRecalc(${i})"></div>`).join('')}</div>
+      ${fic.length?`<label class="chk"><input type="checkbox" id="rvC${i}" checked>Completar a ficha do funcionário com ${fic.map(x=>x[1]).join(', ')} (estavam vazios)</label>`:''}
+      <details><summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">Linhas do recibo (${r.linhas.length})</summary><div class="tw"><table><tr><th>Cód.</th><th>Descrição</th><th>Abonos</th><th>Descontos</th></tr>${r.linhas.map(l=>`<tr><td>${l.cod}</td><td>${escH(l.desc)}</td><td>${l.abono!=null?fmt(l.abono):''}</td><td>${l.desconto!=null?fmt(l.desconto):''}</td></tr>`).join('')}</table></div></details></div>`;};
+  openSheet(`<h3>Recibos lidos (${rvLidos.length})</h3><div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Confirma os valores e corrige o que for preciso. Ao gravar, o PDF fica guardado com cada recibo.</div>
+    ${rvLidos.map(blk).join('')}
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" id="rvGo" onclick="rvGravar()">Gravar ${rvLidos.length} recibo${rvLidos.length>1?'s':''}</button></div>`);
+}
+function rvRecalc(i){const g=k=>rvNum($(`rv_${k}_${i}`).value)??(parseFloat(String($(`rv_${k}_${i}`).value).replace(',','.'))||0);
+  const R=rvCalc({tsu_trab:g('tsu_trab'),total_abonos:g('total_abonos')});['tsu_empresa','custo_total'].forEach(k=>$(`rv_${k}_${i}`).value=String(R[k]).replace('.',','));}
+async function rvGravar(){
+  const rows=[], fichas=[];
+  for(let i=0;i<rvLidos.length;i++){const r=rvLidos[i];const fid=+$('rvF'+i).value, mv=$('rvM'+i).value;
+    if(!fid||!mv){toast('Falta escolher o funcionário ou o mês de '+(r.nome||'um recibo'));$('rvB'+i).scrollIntoView({behavior:'smooth'});return;}
+    const row={owner_id:UID,funcionario_id:fid,ano:+mv.slice(0,4),mes:+mv.slice(5,7),tipo:r.tipo||'Mensal',categoria:r.categoria||null,retrib_mensal:r.retrib_mensal??null,horas_semana:r.horas_semana??null,linhas:r.linhas,doc_pagina:r.pagina};
+    RV_CAMPOS.forEach(([k])=>{const s=String($(`rv_${k}_${i}`).value).trim();row[k]=s===''?null:(rvNum(s)??(parseFloat(s.replace(',','.'))));});
+    rows.push({row,file:r.file});
+    const c=$('rvC'+i);if(c&&c.checked&&r.fn&&r.fn.id===fid){const u={};[['nif',r.nif],['niss',r.niss],['data_admissao',r.data_admissao],['funcao',r.categoria]].forEach(([k,v])=>{if(v&&!r.fn[k])u[k]=v;});if(Object.keys(u).length)fichas.push([fid,u]);}}
+  $('rvGo').disabled=true;$('rvGo').textContent='A gravar…';
+  try{const paths=new Map();
+    for(const {row,file} of rows){if(!paths.has(file)){const safe=file.name.replace(/[^\w.\-]+/g,'_'),path=`${UID}/recibos/${row.ano}-${String(row.mes).padStart(2,'0')}/${crypto.randomUUID()}_${safe}`;
+        const up=await sb.storage.from('comprovativos').upload(path,file,{contentType:'application/pdf',upsert:false});if(up.error)throw up.error;paths.set(file,path);}
+      row.doc_path=paths.get(file);}
+    const {error}=await sb.from('caixa_recibos_venc').upsert(rows.map(x=>x.row),{onConflict:'owner_id,funcionario_id,ano,mes,tipo'});if(error)throw error;
+    for(const [fid,u] of fichas){await sb.from('caixa_funcionarios').update(u).eq('id',fid);}
+    closeSheet();toast(`${rows.length} recibo${rows.length>1?'s':''} gravado${rows.length>1?'s':''} ✓`);rvAno=rows[0].row.ano;await fnLoad(true);if(MOD==='ferias')renderMod();
+  }catch(e){toast('Erro: '+(e.message||e));$('rvGo').disabled=false;$('rvGo').textContent='Gravar';}
+}
+async function rvVer(id){
+  let r=(rvRows||[]).find(x=>x.id===id);if(!r){const {data}=await sb.from('caixa_recibos_venc').select('*').eq('id',id).single();r=data;}if(!r)return;
+  const f=(fnCache||[]).find(x=>x.id===r.funcionario_id);
+  openSheet(`<h3>${escH(f?f.nome:'Recibo')}</h3><div style="color:var(--muted);font-size:13px;margin-top:-6px">Recibo de vencimento · ${MES_ABBR[r.mes-1]} ${r.ano}${r.tipo!=='Mensal'?' · '+escH(r.tipo):''}${r.categoria?' · '+escH(r.categoria):''}</div>
+    <div class="tw" style="margin-top:10px"><table>${RV_CAMPOS.filter(([k])=>r[k]!=null&&(+r[k]||['liquido','total_abonos'].includes(k))).map(([k,l])=>`<tr${['total_abonos','liquido','custo_total'].includes(k)?' class="tot"':''}><td>${l}</td><td style="text-align:right" class="pv">${fmt(r[k])}</td></tr>`).join('')}</table></div>
+    ${(r.linhas||[]).length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Linhas do recibo</summary><div class="tw"><table><tr><th>Cód.</th><th>Descrição</th><th>Abonos</th><th>Descontos</th></tr>${r.linhas.map(l=>`<tr><td>${l.cod}</td><td>${escH(l.desc)}</td><td>${l.abono!=null?fmt(l.abono):''}</td><td>${l.desconto!=null?fmt(l.desconto):''}</td></tr>`).join('')}</table></div></details>`:''}
+    <div class="btns"><button class="btn danger" onclick="rvApagar(${r.id})">Apagar</button>${r.doc_path?`<button class="btn sec" onclick="rvAbrir('${escH(r.doc_path)}',${r.doc_pagina||1})">Abrir PDF</button>`:''}<button class="btn" onclick="closeSheet()">Fechar</button></div>`);
+}
+async function rvAbrir(path,pag){const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(path,120);if(error){toast('Erro: '+error.message);return;}window.open(data.signedUrl+'#page='+pag,'_blank');}
+async function rvApagar(id){if(!confirm('Apagar este recibo da app? (o PDF original fica na contabilidade)'))return;
+  const {error}=await sb.from('caixa_recibos_venc').delete().eq('id',id);if(error){toast(error.message);return;}closeSheet();toast('Apagado');renderMod();}
+async function rvFnLista(fid){const L=$('rvFnList');if(!L)return;
+  try{const {data,error}=await sb.from('caixa_recibos_venc').select('id,ano,mes,tipo,liquido,custo_total').eq('funcionario_id',fid).order('ano',{ascending:false}).order('mes',{ascending:false}).limit(12);if(error)throw error;
+    rvRows=(rvRows||[]).concat((data||[]).filter(d=>!(rvRows||[]).some(x=>x.id===d.id)));
+    L.innerHTML=(data||[]).length?(data||[]).map(r=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)"><div style="flex:1">${MES_ABBR[r.mes-1]} ${r.ano}${r.tipo!=='Mensal'?' · '+escH(r.tipo):''}</div><div class="pv">líquido ${fmt(r.liquido)}</div><button class="logout" style="color:var(--accent)" onclick="closeSheet();rvVer(${r.id})">ver</button></div>`).join(''):'<span style="color:var(--muted)">Ainda sem recibos. Junta-os em Mapa de férias → Recibos.</span>';
+  }catch(e){L.innerHTML=noTable(e)?'<span style="color:var(--muted)">Falta correr recibos_vencimento.sql no Supabase.</span>':`<span style="color:var(--danger)">${escH(e.message||e)}</span>`;}
 }
 
 </script>
