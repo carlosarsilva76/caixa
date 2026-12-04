@@ -276,6 +276,10 @@
     .hubSq .sq-name{font-size:14px}.hubSq .sq-sub{display:none}.hubSq .sq-stat{font-size:10.5px;padding:2px 7px;margin-top:5px}
   }
   .hubList{max-width:760px;margin:18px auto 0;display:grid;gap:10px}
+  .lbCard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:10px 12px;margin-top:12px}
+  .lbCard.atr{border-left-color:var(--danger)}
+  .lbIt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+  .lbIt small{display:block;color:var(--muted);font-size:11.5px}
   .efCard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:14px;padding:12px 14px;margin:0 0 14px}
   .efHead{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:4px}
   .efN{background:var(--danger);color:#fff;border-radius:999px;min-width:22px;height:22px;padding:0 7px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
@@ -285,6 +289,7 @@
   .efBtn{flex:none;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 10px;cursor:pointer}
   .efNote{font-size:11.5px;color:var(--muted);margin-top:8px}
   .efOk{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 14px}
+  .efIt{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .efFech{font-size:12.5px;color:var(--muted);margin:-4px 4px 14px}.efFech summary{cursor:pointer}
   .efFech div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
   .hubLine{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
@@ -2580,7 +2585,7 @@ function renderHub(){
   $('hubDate').textContent=new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('hubOpts').innerHTML=`<div class="hubGrid">
     ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg','<span class="hubBadge r hidden" id="efBadge"></span>')}
-    ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk')}
+    ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk','<span class="hubBadge r hidden" id="exBadge"></span>')}
     ${hubSq('fer','Mapa de férias','funcionários, férias previstas e gozadas',"openMod('ferias')",'hsFer')}
     ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
   </div><div class="hubList" id="hubList"></div>`;
@@ -2616,11 +2621,13 @@ async function loadHubStats(){
   const L=$('hubList'); if(L)L.innerHTML=lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join('');
   pgHubStats();
   efHub();
+  lbHub();
+  exHub();
 }
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
 let MOD='', MTAB='';
-const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Resumo'],pagar:['A pagar','Pagas','Fornecedores']};
+const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Resumo'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
 function openMod(m,tab){MOD=m;MTAB=tab||MOD_TABS[m][0];
   $('modTitle').textContent={bancos:'Bancos',ferias:'Mapa de férias',pagar:'A pagamento'}[m];
   show('scrMod');renderMod();}
@@ -2630,7 +2637,7 @@ function renderMod(){
   $('modSub').textContent='';window.scrollTo(0,0);
   $('modBody').innerHTML='<div class="card wide"><div class="empty">A carregar…</div></div>';
   const fn=MOD==='bancos'?{Balanço:bkBalanco,Movimentos:bkMovimentos,Importar:bkImportar,Extratos:bkExtratos,Estatísticas:bkStats,Regras:bkRegras}[MTAB]
-                        :MOD==='pagar'?{'A pagar':pgAPagar,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
+                        :MOD==='pagar'?{'A pagar':pgAPagar,'Faturas em falta':pgFaltaFat,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
                         :{Mapa:fmMapa,Funcionários:fmFuncionarios,Resumo:fmResumo}[MTAB];
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
@@ -3005,7 +3012,7 @@ async function bkExtratos(){
   const grid=MESES_PT.map((mn,i)=>{const ym=exAnoB+'-'+String(i+1).padStart(2,'0');const cel=b=>{const ds=exDocs.filter(d=>d.data.slice(0,7)===ym&&d.descricao===b);
       return ds.length?ds.map(d=>`<label style="display:flex;gap:6px;align-items:center;justify-content:flex-end;font-family:var(--ui);font-size:12.5px"><input type="checkbox" class="exSel" value="${d.id}" onchange="exUpd()"><a href="#" onclick="exAbrir('${d.id}');return false">PDF</a><button class="logout" onclick="exApagar('${d.id}')" title="apagar">✕</button></label>`).join(''):'<span style="color:var(--md-ink)">—</span>';};
     return `<tr><td>${mn}</td><td class="nb">${cel('CGD')}</td><td class="nb">${cel('Santander')}</td></tr>`;}).join('');
-  $('modBody').innerHTML=`<div class="card"><h2>Guardar extrato em PDF</h2>
+  $('modBody').innerHTML=`<div id="exFaltaBox" class="wide" style="grid-column:1/-1"></div><div class="card"><h2>Guardar extrato em PDF</h2>
       <div class="grid2"><div><label class="fld">Banco</label><select class="fld-in" id="exBanco"><option>CGD</option><option>Santander</option></select></div>
       <div><label class="fld">Mês do extrato</label><input class="fld-in" type="month" id="exMes" value="${ymAnt}"></div></div>
       <label class="drop" id="exDrop" style="margin-top:12px"><input type="file" id="exFile" accept="application/pdf" multiple><strong>Escolher PDF</strong> ou arrastar para aqui</label>
@@ -3027,6 +3034,7 @@ Carlos Silva
 Dentalsaúde</textarea>
       <button class="btn" onclick="exEnviar()">Enviar email</button>
       <div class="note" style="margin-top:6px;color:var(--muted);font-size:12px">Um extrato vai como PDF anexado; vários vão num ZIP. Se passar de 25 MB, segue um link de descarga (válido 7 dias).</div></div>`;
+  exFaltaRender();
   wireDrop('exDrop','exFile',async files=>{const b=$('exBanco').value,ym=$('exMes').value;if(!ym){toast('Escolhe o mês');return;}
     $('exPrev').textContent='A guardar…';let ok=0;for(const f of files){if(await bkGuardarExtrato(f,b,ym))ok++;}toast(ok+' extrato(s) guardado(s) ✓');exAnoB=+ym.slice(0,4);renderMod();});
 }
@@ -3317,12 +3325,14 @@ async function pgAPagar(){
       <div class="kpi"><div class="k">Total a pagar</div><div class="v pv">${fmt(c.soma(c.a))}</div><div class="kpiSub">${c.a.length} documento${c.a.length===1?'':'s'}</div></div>
     </div>
     ${c.conf.length?`<div class="warnBox">${c.conf.length} documento${c.conf.length===1?'':'s'} com dados por confirmar (toca para ver e corrigir).</div>`:''}
+    <div id="lbAviso"></div>
     <div class="bkFilters" style="margin-top:12px"><input type="search" placeholder="Procurar fornecedor, número, NIF…" value="${escH(pgQ)}" onchange="pgQ=this.value;renderMod()" style="flex:1;min-width:160px">
       <button class="btn sec" style="width:auto;padding:8px 14px;font-size:13px;margin:0" onclick="pgNovo()">+ Juntar à mão</button></div>
     ${rows.length?'':`<div class="pgHelp"><b>Como funciona:</b> guarda <b>todas as faturas</b> que recebes (com prazo, pronto pagamento, débito direto ou fatura-recibo) na pasta <b>Dropbox › Dentalsaúde Lda › Contabilidade › Documentos a Pagamento</b>. Em 1–2 minutos aparecem aqui com o prazo de pagamento e seguem para o Bizdocs (uma só vez). Quando ficam pagas vão para o arquivo Comprov_Pag_Fat do mês. Comprovativos, recibos e outros documentos continuam na pasta Enviar_Bizdocs.</div>`}
     ${grupos.filter(g=>g[1].length).map(([t,l])=>`<div class="pgGrp">${t} <span>${l.length} · <span class="pv">${fmt(l.reduce((s,r)=>s+(+r.total||0),0))}</span></span></div>${l.map(r=>pgLinha(r)).join('')}`).join('')||(rows.length?`<div class="empty">${pgQ?'Nada encontrado.':'Não há nada por pagar 🎉'}</div>`:'')}
     ${cred.length?`<div class="pgGrp">Notas de crédito <span>${cred.length} · <span class="pv">${fmt(cred.reduce((s,r)=>s+(+r.total||0),0))}</span></span></div>${cred.map(r=>pgLinha(r)).join('')}`:''}
   </div>`;
+  lbAviso(rows);
 }
 async function pgPagas(){
   const rows=(await pgLoad(true)).filter(r=>r.estado==='paga'&&String(r.pago_em||r.data||'').slice(0,4)===String(pgAnoPagas)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||''));
@@ -3494,38 +3504,47 @@ async function pgHubStats(){
    - segunda a sábado, desde EF_DESDE;
    - folha em falta = não há linha em caixa_folhas, mas há recibos clínicos (caixa_liquidacoes) nesse dia
      (sem folha e sem recibos = clínica fechada, não conta); o dia de hoje só conta a partir das 21:00;
-   - TPA em falta = há folha com multibanco (total_mb>0) sem mb_real; só até ontem (a CGD chega no dia seguinte);
-   - fora os dias marcados como fechados (caixa_dias_fechados). */
+   - TPA em falta = há folha com multibanco (total_mb>0) sem mb_real, passados 2 dias úteis (a CGD chega 1 a 2 dias depois);
+   - fora os documentos dispensados em caixa_dias_fechados (documento 'tudo' = dia inteiro, 'folha' ou 'tpa'). */
 const EF_DESDE='2026-07-01';
 let EF=null;
+// TPA: o movimento da CGD chega 1 a 2 dias depois; só conta em falta passados 2 dias úteis (seg–sex)
+const efDiasUteis=(iso,n)=>{const d=new Date(iso+'T12:00');while(n>0){d.setDate(d.getDate()+1);const w=d.getDay();if(w>=1&&w<=5)n--;}return isoD(d);};
+const efEur=n=>(+n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const EF_DOC={folha:'folha de caixa',tpa:'mapa TPA',tudo:'dia fechado'};
 async function efCalc(){
   const agora=new Date(), hj=isoD(agora), ontem=isoD(new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()-1));
   const ate=agora.getHours()>=21?hj:ontem, de=EF_DESDE;
   const [folhas,liq]=await Promise.all([fetchRange('caixa_folhas','clinica_id,data,total_mb,mb_real','data',de,ate),
                                         fetchRange('caixa_liquidacoes','clinica_id,data_liq,categoria,valor','data_liq',de,ate)]);
-  let fechados=[],semTabela=false;
-  try{const {data,error}=await sb.from('caixa_dias_fechados').select('id,clinica_id,data,motivo').gte('data',de).lte('data',ate).order('data',{ascending:false});
-    if(error)throw error;fechados=data||[];}catch(e){if(noTable(e))semTabela=true;else throw e;}
+  let disp=[],semTabela=false,semColuna=false;
+  try{
+    const q=cols=>sb.from('caixa_dias_fechados').select(cols).gte('data',de).lte('data',ate).order('data',{ascending:false});
+    let r=await q('id,clinica_id,data,motivo,documento');
+    if(r.error&&/documento|42703/.test(String(r.error.message||'')+String(r.error.code||''))){semColuna=true;r=await q('id,clinica_id,data,motivo');}
+    if(r.error)throw r.error; disp=(r.data||[]).map(x=>({...x,documento:x.documento||'tudo'}));
+  }catch(e){if(noTable(e))semTabela=true;else throw e;}
   const F={},R={};folhas.forEach(r=>F[r.clinica_id+'|'+r.data]=r);
   liq.forEach(l=>{if(l.categoria==='clinico'){const k=l.clinica_id+'|'+l.data_liq;R[k]=(R[k]||0)+(+l.valor||0);}});
-  const fech=new Set(fechados.map(r=>r.clinica_id+'|'+r.data)), itens=[];
+  const fora=new Set(disp.map(r=>r.clinica_id+'|'+r.data+'|'+r.documento)), dispensado=(k,doc)=>fora.has(k+'|tudo')||fora.has(k+'|'+doc);
+  const itens=[];
   for(let d=new Date(ate+'T12:00');isoD(d)>=de;d.setDate(d.getDate()-1)){
     if(d.getDay()===0)continue; const ds=isoD(d);
-    for(const cl of clinics){const k=cl.id+'|'+ds; if(fech.has(k))continue; const f=F[k];
-      if(!f){if(R[k]>0)itens.push({data:ds,clinica_id:cl.id,falta:'folha'});}
-      else if(ds<hj&&+f.total_mb>0&&f.mb_real==null)itens.push({data:ds,clinica_id:cl.id,falta:'tpa'});}
+    for(const cl of clinics){const k=cl.id+'|'+ds, f=F[k];
+      if(!f){if(R[k]>0&&!dispensado(k,'folha'))itens.push({data:ds,clinica_id:cl.id,falta:'folha',recibos:R[k]});}
+      else if(efDiasUteis(ds,2)<hj&&+f.total_mb>0&&f.mb_real==null&&!dispensado(k,'tpa'))itens.push({data:ds,clinica_id:cl.id,falta:'tpa',mb:+f.total_mb});}
   }
-  EF={itens,fechados,semTabela,de,ate};return EF;
+  EF={itens,disp,semTabela,semColuna};return EF;
 }
 const efDia=iso=>new Date(iso+'T12:00').toLocaleDateString('pt-PT',{weekday:'short'}).replace('.','')+' '+dm(iso);
-function efFechList(e){if(!e.fechados.length)return '';
-  return `<details class="efFech"><summary>Dias marcados como fechados (${e.fechados.length})</summary>${e.fechados.map(r=>`<div><span>${efDia(r.data)} · ${escH(clinicById[r.clinica_id]||'?')}${r.motivo?' · '+escH(r.motivo):''}</span><button class="efBtn" onclick="efReabrir(${r.id})">Reabrir</button></div>`).join('')}</details>`;}
+function efDispList(e){if(!e.disp.length)return '';
+  return `<details class="efFech"><summary>Dispensados (${e.disp.length})</summary>${e.disp.map(r=>`<div><span>${efDia(r.data)} · ${escH(clinicById[r.clinica_id]||'?')} · ${EF_DOC[r.documento]||''}${r.motivo?' · '+escH(r.motivo):''}</span><button class="efBtn" onclick="efReabrir(${r.id})">Reabrir</button></div>`).join('')}</details>`;}
 function efHtml(e){
-  if(!e.itens.length)return `<div class="efOk">✓ Folhas de caixa e mapas TPA em dia</div>${efFechList(e)}`;
+  if(!e.itens.length)return `<div class="efOk">✓ Folhas de caixa e mapas TPA em dia</div>${efDispList(e)}`;
   const porDia={};e.itens.forEach(i=>(porDia[i.data]=porDia[i.data]||[]).push(i));
   return `<div class="efCard"><div class="efHead"><b>Em falta</b><span class="efN">${e.itens.length}</span></div>
-    ${Object.keys(porDia).map(ds=>`<div class="efRow"><div class="efD">${efDia(ds)}</div><div class="efWhat">${porDia[ds].map(i=>`<span><b>${escH(clinicById[i.clinica_id]||'?')}</b> · ${i.falta==='folha'?'folha de caixa':'mapa TPA'}</span>`).join('')}</div><button class="efBtn" onclick="efFechar('${ds}')">Dia fechado</button></div>`).join('')}
-    <div class="efNote">Folha em falta: há recibos no TOConline nesse dia mas não há folha de caixa (sem recibos conta como fechado). Mapa TPA: só a partir do dia seguinte. Se a clínica esteve mesmo fechada, carrega em «Dia fechado».</div></div>${efFechList(e)}`;
+    ${Object.keys(porDia).map(ds=>`<div class="efRow"><div class="efD">${efDia(ds)}</div><div class="efWhat">${porDia[ds].map(i=>`<div class="efIt"><span><b>${escH(clinicById[i.clinica_id]||'?')}</b> · ${EF_DOC[i.falta]}</span><button class="efBtn" onclick="efResolver('${ds}','${i.clinica_id}','${i.falta}')">Resolver</button></div>`).join('')}</div></div>`).join('')}
+    <div class="efNote">Quando o documento entra na app, sai daqui sozinho. Folha: só conta se houve recibos no TOConline nesse dia. Mapa TPA: só conta passados 2 dias úteis.</div></div>${efDispList(e)}`;
 }
 async function efHome(){const box=$('efBox');if(!box)return;
   try{box.innerHTML=efHtml(await efCalc());}catch(err){console.warn('em falta',err);box.innerHTML='';}}
@@ -3536,26 +3555,162 @@ async function efHub(){
       const L=$('hubList');if(L)L.insertAdjacentHTML('afterbegin',`<div class="hubLine" style="cursor:pointer" onclick="goHome()"><span class="dot" style="background:var(--danger)"></span><div><b>Em falta na caixa:</b> <span>${[f?f+' folha'+(f===1?'':'s')+' de caixa':'',t?t+' mapa'+(t===1?'':'s')+' TPA':''].filter(Boolean).join(' e ')} · ${dias.slice(0,3).map(efDia).join(', ')}${dias.length>3?' …':''}</span></div></div>`);}
   }catch(err){console.warn('em falta',err);}
 }
-function efFechar(ds){
-  const e=EF||{itens:[],semTabela:false}, comFalta=new Set(e.itens.filter(i=>i.data===ds).map(i=>i.clinica_id));
-  openSheet(`<h3>Dia fechado</h3><div class="sub">${efDia(ds)}: não se pede folha de caixa nem mapa TPA</div>
-    ${e.semTabela?'<div class="warnBox">Falta ativar: corre uma vez o ficheiro <b>dias_fechados.sql</b> no Supabase (SQL Editor → colar tudo → Run).</div>':''}
-    <label class="fld">Clínicas</label>${clinics.map(c=>`<label class="chk"><input type="checkbox" class="efCl" value="${c.id}" ${comFalta.has(c.id)?'checked':''}>${escH(c.nome)}</label>`).join('')}
-    <label class="fld">Motivo</label><select class="fld-in" id="efMot"><option>Feriado municipal</option><option>Férias</option><option>Fechado</option><option>Outro</option></select>
-    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="efGuardar('${ds}')" ${e.semTabela?'disabled':''}>Guardar</button></div>`);
+function efResolver(ds,cid,doc){
+  const e=EF||{itens:[]}, it=e.itens.find(i=>i.data===ds&&i.clinica_id===cid&&i.falta===doc)||{};
+  const cl=escH(clinicById[cid]||'?'), aviso=e.semTabela?'dias_fechados.sql':e.semColuna?'dias_fechados_v2.sql':'';
+  const falta=aviso?`<div class="warnBox">Para dispensar, corre uma vez o ficheiro <b>${aviso}</b> no Supabase (SQL Editor → colar tudo → Run).</div>`:'';
+  const imp=`<button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet();enterScope('${cid}');go('Importar')">${doc==='tpa'?'Importar o mapa da CGD':'Importar a folha de caixa'}</button>`;
+  const disp=(txt)=>`<label class="fld">${txt}</label><input class="fld-in" id="efMot" placeholder="motivo (opcional)">
+    <button class="btn sec" style="width:100%;margin-top:8px" onclick="efDispensar('${ds}','${cid}','${doc}')" ${aviso?'disabled':''}>Dispensar este documento</button>${falta}`;
+  if(doc==='tpa')openSheet(`<h3>Mapa TPA em falta</h3><div class="sub">${cl} · ${efDia(ds)} · MB na folha: <span class="pv">${efEur(it.mb)}</span></div>${imp}
+    <label class="fld">Ou lançar o MB real à mão (valor que entrou na CGD)</label><input class="fld-in" id="efMb" inputmode="decimal" value="${(it.mb||0).toFixed(2).replace('.',',')}">
+    <button class="btn sec" style="width:100%;margin-top:8px" onclick="efGravarMb('${ds}','${cid}')">Gravar MB real</button>
+    ${disp('Ou: não houve movimento TPA neste dia')}<div class="btns"><button class="btn sec" onclick="closeSheet()">Fechar</button></div>`);
+  else openSheet(`<h3>Folha de caixa em falta</h3><div class="sub">${cl} · ${efDia(ds)} · recibos no TOConline: <span class="pv">${efEur(it.recibos)}</span></div>${imp}
+    ${disp('Ou: não houve caixa nesta clínica neste dia')}<div class="btns"><button class="btn sec" onclick="closeSheet()">Fechar</button></div>`);
 }
-async function efGuardar(ds){
-  const ids=[...document.querySelectorAll('.efCl:checked')].map(x=>x.value);if(!ids.length){toast('Escolhe a clínica');return;}
-  const motivo=$('efMot').value;
-  const {error}=await sb.from('caixa_dias_fechados').upsert(ids.map(id=>({owner_id:UID,clinica_id:id,data:ds,motivo})),{onConflict:'owner_id,clinica_id,data'});
+async function efGravarMb(ds,cid){
+  const v=parseFloat(String($('efMb').value).replace(/\s/g,'').replace(',','.'));if(!(v>=0)){toast('Valor inválido');return;}
+  const {error}=await sb.from('caixa_folhas').update({mb_real:Math.round(v*100)/100}).eq('clinica_id',cid).eq('data',ds);
   if(error){toast('Erro: '+error.message);return;}
-  closeSheet();toast('Dia marcado como fechado ✓');efHome();
+  closeSheet();toast('MB real gravado ✓');efHome();
+}
+async function efDispensar(ds,cid,doc){
+  const motivo=($('efMot').value||'').trim()||null;
+  const {error}=await sb.from('caixa_dias_fechados').upsert({owner_id:UID,clinica_id:cid,data:ds,documento:doc,motivo},{onConflict:'owner_id,clinica_id,data,documento'});
+  if(error){toast('Erro: '+error.message);return;}
+  closeSheet();toast('Dispensado ✓');efHome();
 }
 async function efReabrir(id){
-  if(!confirm('Voltar a pedir a folha de caixa e o mapa TPA deste dia?'))return;
+  if(!confirm('Voltar a pedir este documento?'))return;
   const {error}=await sb.from('caixa_dias_fechados').delete().eq('id',id);if(error){toast('Erro: '+error.message);return;}
-  toast('Dia reaberto');efHome();
+  toast('Reaberto');efHome();
 }
+/* ===================== FATURAS A IR BUSCAR (HP, Amazon…) =====================
+   Fornecedores que não mandam a fatura sozinhos. Cada compra no banco (caixa_bancos_mov) tem de ter
+   a sua fatura em «A pagamento» com o mesmo valor; enquanto não tiver, aparece aqui.
+   HP: até dia 8 do mês seguinte. Amazon: sem prazo. Dispensas: caixa_lembretes_disp (chave 'mov:<id>'). */
+const LB_DESDE='2026-11-01';
+const LEMBRETES=[
+  {id:'hp',nome:'HP (HPCP Computing & Printing)',mov:/HPCP/i,nif:'513410651',forn:/hpcp|hewlett/i,dia:8,onde:'Descarregar no site da HP'},
+  {id:'amazon',nome:'Amazon',mov:/AMAZON|AMZN/i,nif:null,forn:/amazon/i,dia:null,onde:'Descarregar na conta da Amazon (Encomendas › Fatura)'}];
+let LB=null;
+async function lbCalc(rows){
+  const hj=isoD(new Date());
+  const movs=(await fetchRange('caixa_bancos_mov','id,data,descricao,valor,banco','data',LB_DESDE,hj)).filter(m=>+m.valor<0);
+  rows=rows||await pgLoad();
+  let disp=new Set(),semTabela=false;
+  try{const {data,error}=await sb.from('caixa_lembretes_disp').select('chave');if(error)throw error;disp=new Set((data||[]).map(x=>x.chave));}
+  catch(e){if(noTable(e))semTabela=true;else throw e;}
+  const usadas=new Set(), itens=[];
+  const addD=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return isoD(d);};
+  for(const L of LEMBRETES){
+    const fat=rows.filter(r=>r.estado!=='anulada'&&((L.nif&&r.nif===L.nif)||L.forn.test(r.fornecedor||'')));
+    for(const m of movs.filter(m=>L.mov.test(m.descricao||'')).sort((a,b)=>a.data.localeCompare(b.data))){
+      const v=Math.abs(+m.valor);
+      const f=fat.find(r=>!usadas.has(r.id)&&r.total!=null&&Math.abs(+r.total-v)<0.015&&r.data&&r.data>=addD(m.data,-20)&&r.data<=addD(m.data,45));
+      if(f){usadas.add(f.id);continue;}
+      if(disp.has('mov:'+m.id))continue;
+      let prazo=null;if(L.dia){const d=new Date(m.data+'T12:00');prazo=isoD(new Date(d.getFullYear(),d.getMonth()+1,L.dia));}
+      itens.push({L,m,v,prazo,atr:!!(prazo&&prazo<hj)});
+    }
+    // Verificação do mês (só fornecedores com dia, ex. HP): mês já acabado sem nenhuma fatura nem compra no banco desse mês
+    if(L.dia){
+      const agora=new Date();
+      for(let d=new Date(+LB_DESDE.slice(0,4),+LB_DESDE.slice(5,7)-1,1);d<new Date(agora.getFullYear(),agora.getMonth(),1);d=new Date(d.getFullYear(),d.getMonth()+1,1)){
+        const ym=isoD(d).slice(0,7);
+        if(fat.some(r=>(r.data||'').slice(0,7)===ym))continue;
+        if(movs.some(m=>L.mov.test(m.descricao||'')&&m.data.slice(0,7)===ym))continue;
+        if(disp.has('mes:'+L.id+':'+ym))continue;
+        const prazo=isoD(new Date(d.getFullYear(),d.getMonth()+1,L.dia));
+        itens.push({L,mes:ym,prazo,atr:prazo<hj});
+      }
+    }
+  }
+  return LB={itens,semTabela};
+}
+const lbMesNome=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'}).replace(' de ',' ');
+async function pgFaltaFat(){
+  const rows=await pgLoad(true);
+  $('modBody').innerHTML=`<div class="card wide">
+    <div class="pgHelp" style="margin-top:0"><b>Faturas que não chegam sozinhas.</b> A app compara as compras no banco com as faturas em «A pagar».
+      Vigia: ${LEMBRETES.map(L=>`<b>${escH(L.nome)}</b> (${L.dia?'até dia '+L.dia+' do mês seguinte':'sem prazo'})`).join(' · ')}.
+      Descarrega a fatura e põe-na em <b>Documentos a Pagamento</b>: quando entra (lida pelo NIF), sai desta lista sozinha.</div>
+    <div id="lbBox"><div class="empty">A verificar…</div></div></div>`;
+  lbRender(rows);
+}
+function lbAviso(rows){
+  const box=$('lbAviso');if(!box)return;
+  lbCalc(rows).then(e=>{
+    if(!e.itens.length){box.innerHTML='';return;}
+    const atr=e.itens.some(i=>i.atr);
+    box.innerHTML=`<div class="lbCard${atr?' atr':''}" style="cursor:pointer" onclick="setMTab('Faturas em falta')"><b>${e.itens.length} fatura${e.itens.length===1?'':'s'} em falta</b> <span style="font-size:12px;color:var(--muted)">(HP, Amazon…) · ver ›</span></div>`;
+  }).catch(err=>{console.warn('lembretes',err);box.innerHTML='';});
+}
+function lbRender(rows){
+  const box=$('lbBox');if(!box)return;
+  lbCalc(rows).then(e=>{
+    if(!e.itens.length){box.innerHTML='<div class="efOk" style="margin-top:12px">Não falta nenhuma fatura ✓</div>';return;}
+    box.innerHTML=LEMBRETES.map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';
+      const atr=it.some(i=>i.atr), prazo=it.map(i=>i.prazo).filter(Boolean).sort()[0];
+      return `<div class="lbCard${atr?' atr':''}"><b>${escH(L.nome)}</b> <span class="tag ${atr?'warn':''}">${it.length}${prazo?(atr?' · prazo passou a '+dm(prazo):' · até '+dm(prazo)):''}</span>
+        <div style="font-size:12px;color:var(--muted);margin:4px 0 2px">${escH(L.onde)}.</div>
+        ${it.map(i=>i.mes
+          ?`<div class="lbIt"><span>Nenhuma fatura de <b>${lbMesNome(i.mes)}</b><small>nem compra no banco desse mês · confirma no site${i.atr?'':' até '+dm(i.prazo)}</small></span><button class="efBtn" onclick="lbDispensar('mes:${L.id}:${i.mes}','Neste mês não houve compras/fatura?')">Não houve</button></div>`
+          :`<div class="lbIt"><span>Compra de ${dm(i.m.data)} · <b class="pv">${fmt(i.v)}</b><small>${escH(i.m.banco||'')} · ${escH(i.m.descricao||'')}</small></span><button class="efBtn" onclick="lbDispensar('mov:${i.m.id}')">Dispensar</button></div>`).join('')}</div>`;}).join('');
+  }).catch(err=>{console.warn('lembretes',err);box.innerHTML='<div class="warnBox">Não foi possível verificar.</div>';});
+}
+async function lbHub(){
+  try{const e=await lbCalc();if(!e.itens.length)return;
+    const partes=LEMBRETES.map(L=>{const it=e.itens.filter(i=>i.L===L);if(!it.length)return '';const p=it.map(i=>i.prazo).filter(Boolean).sort()[0];return `${escH(L.nome.split(' ')[0])} ${it.length}${p?' (até '+dm(p)+')':''}`;}).filter(Boolean);
+    const atr=e.itens.some(i=>i.atr);
+    const L=$('hubList');if(L)L.insertAdjacentHTML('beforeend',`<div class="hubLine" style="cursor:pointer" onclick="openMod('pagar','Faturas em falta')"><span class="dot" style="background:${atr?'var(--danger)':'#e08a2c'}"></span><div><b>Faturas em falta:</b> <span>${partes.join(' · ')}</span></div></div>`);
+  }catch(err){console.warn('lembretes',err);}
+}
+async function lbDispensar(chave,pergunta){
+  if(LB&&LB.semTabela){toast('Falta correr o dias_fechados_v2.sql no Supabase');return;}
+  const motivo=prompt((pergunta||'Dispensar esta compra (já tem fatura noutro sítio, é pessoal…).')+' Motivo (opcional):','');
+  if(motivo===null)return;
+  const {error}=await sb.from('caixa_lembretes_disp').upsert({owner_id:UID,chave,motivo:motivo.trim()||null},{onConflict:'owner_id,chave'});
+  if(error){toast('Erro: '+error.message);return;}
+  toast('Dispensada ✓');renderMod();
+}
+
+/* ===================== EXTRATOS BANCÁRIOS EM FALTA =====================
+   Um extrato por banco e por mês (caixa_docs, tipo 'extrato', descricao = banco, data = 1.º dia do mês).
+   Santander: sai no último dia do mês → em falta a partir do dia 3 do mês seguinte.
+   CGD: sai até dia 8 do mês seguinte → a chegar até dia 8, em falta depois. */
+const EX_DESDE='2026-01';
+const EX_BANCOS=[{b:'Santander',dia:3,quando:'sai no último dia do mês'},{b:'CGD',dia:8,quando:'sai até dia 8 do mês seguinte'}];
+async function exFalta(){
+  const {data,error}=await sb.from('caixa_docs').select('data,descricao').eq('tipo','extrato').gte('data',EX_DESDE+'-01');
+  if(error)throw error;
+  const tem=new Set((data||[]).map(d=>d.descricao+'|'+String(d.data).slice(0,7))), hoje=new Date(), hj=isoD(hoje), out=[];
+  for(let d=new Date(+EX_DESDE.slice(0,4),+EX_DESDE.slice(5,7)-1,1);d<new Date(hoje.getFullYear(),hoje.getMonth(),1);d.setMonth(d.getMonth()+1)){
+    const ym=isoD(d).slice(0,7);
+    for(const B of EX_BANCOS){if(tem.has(B.b+'|'+ym))continue;
+      const prazo=isoD(new Date(d.getFullYear(),d.getMonth()+1,B.dia));
+      out.push({b:B.b,ym,prazo,atr:hj>prazo,mes:MESES_PT[d.getMonth()].toLowerCase()+' '+d.getFullYear(),quando:B.quando});}
+  }
+  return out;
+}
+async function exFaltaRender(){
+  const box=$('exFaltaBox');if(!box)return;
+  try{const f=await exFalta();if(!f.length){box.innerHTML='';return;}
+    const atr=f.filter(x=>x.atr).length;
+    box.innerHTML=`<div class="lbCard${atr?' atr':''}" style="margin:0 0 14px"><b>Extratos em falta</b> <span class="tag ${atr?'warn':''}">${f.length}</span>
+      ${f.map(x=>`<div class="lbIt"><span><b>${x.b}</b> · ${x.mes}<small>${x.quando} · ${x.atr?'devia ter chegado a '+dm(x.prazo):'deve chegar até '+dm(x.prazo)}</small></span><span class="tag ${x.atr?'warn':''}">${x.atr?'em falta':'a chegar'}</span></div>`).join('')}
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Quando o extrato entra (aqui ou em Importar), sai da lista sozinho.</div></div>`;
+  }catch(err){console.warn('extratos em falta',err);box.innerHTML='';}
+}
+async function exHub(){
+  try{const f=await exFalta(), b=$('exBadge'), atr=f.filter(x=>x.atr);
+    if(b){b.textContent=atr.length;b.classList.toggle('hidden',!atr.length);b.title=atr.length+' extrato(s) em falta';}
+    if(!f.length)return;
+    const L=$('hubList');if(L)L.insertAdjacentHTML('afterbegin',`<div class="hubLine" style="cursor:pointer" onclick="openMod('bancos','Extratos')"><span class="dot" style="background:${atr.length?'var(--danger)':'#e08a2c'}"></span><div><b>Extratos ${atr.length?'em falta':'a chegar'}:</b> <span>${f.map(x=>`${x.b} de ${x.mes.split(' ')[0]}${x.atr?'':' (até '+dm(x.prazo)+')'}`).join(' · ')}</span></div></div>`);
+  }catch(err){console.warn('extratos em falta',err);}
+}
+
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
