@@ -249,6 +249,8 @@
   .finKpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
   .finKpi>div{background:var(--bg);border-radius:12px;padding:8px 10px}.finKpi small{display:block;font-size:11px;color:var(--muted)}.finKpi b{font-size:15px}
   .finOk{font-size:12.5px;margin-top:10px;color:#1d8a6a}.finNo{font-size:12.5px;margin-top:8px;color:var(--muted)}
+  .rvFnT td,.rvFnT th{white-space:nowrap;font-size:12.5px;padding-left:6px;padding-right:6px}.rvFnT td:not(:first-child),.rvFnT th:not(:first-child){text-align:right}
+  .ffTabs{display:flex;gap:6px;margin:2px 0 12px}.ffTabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:8px 6px;font-size:13px;cursor:pointer}.ffTabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   .rvBlk{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
   .rvG{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hubBadge{position:absolute;z-index:2;min-width:30px;height:30px;padding:0 8px;border-radius:999px;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
@@ -3282,6 +3284,7 @@ function fmEditFn(id){
   const f=id?fnCache.find(x=>x.id===id):{dias_ferias:22,ativo:true};if(!f)return;
   const inp=(k,l,t,ex)=>`<div><label class="fld">${l}</label><input class="fld-in${['nif','niss','iban','cc_numero'].includes(k)?' pv':''}" id="ff_${k}" type="${t||'text'}" value="${escH(f[k]??'')}" ${ex||''}></div>`;
   openSheet(`<h3>${id?escH(f.nome):'Novo funcionário'}</h3>
+    ${id?`<div class="ffTabs"><button class="on" id="ffT1" onclick="ffTab(1)">Ficha</button><button id="ffT2" onclick="ffTab(2)">Recibos</button></div>`:''}<div id="ffP1">
     ${inp('nome','Nome completo')}
     <div class="grid2">${inp('nif','NIF','text','inputmode="numeric" maxlength="9"')}${inp('niss','NISS (Segurança Social)','text','inputmode="numeric" maxlength="11"')}
     ${inp('cc_numero','N.º Cartão de Cidadão')}${inp('cc_validade','Validade do CC','date')}
@@ -3299,7 +3302,7 @@ function fmEditFn(id){
       <div><label class="fld">Data do documento</label><input class="fld-in" type="date" id="fdData" value="${f.data_admissao||todayISO()}"></div></div>
       <label class="drop" style="margin-top:10px;padding:12px"><input type="file" id="fdFile" accept="application/pdf,image/*" onchange="fdJuntar(${id},this)"><strong>Juntar ficheiro</strong> (PDF ou foto)</label>`
       :'<div style="font-size:12.5px;color:var(--muted);margin-top:4px">Guarda primeiro o funcionário; depois podes juntar o contrato.</div>'}</div>
-    ${id?`<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-weight:600;font-size:14px">Recibos de vencimento</div><div id="rvFnList" style="font-size:13px;margin-top:6px"><span style="color:var(--muted)">A carregar…</span></div></div>`:''}
+    </div>${id?`<div id="ffP2" style="display:none"><div id="rvFnList" style="font-size:13px"><span style="color:var(--muted)">A carregar…</span></div></div>`:''}
     <div id="ffMsg"></div>
     <div class="btns">${id?`<button class="btn danger" onclick="fmDelFn(${id})">Apagar</button>`:''}<button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="fmSaveFn(${id})">Guardar</button></div>`);
   if(id){fdLoad(id);rvFnLista(id);}
@@ -3967,6 +3970,16 @@ function rvParsePage(ws){
   if(m=all.match(/N.?\s?SEG\.?\s?SOCIAL\s+(\d{11})/))R.niss=m[1];
   if(m=all.match(/N.?\s?CONTRIBUINTE\s+(\d{9})/))R.nif=m[1];
   const near=k=>{const w0=ws.find(w=>normTxt(w.t).startsWith(k));if(!w0)return null;const c=ws.filter(w=>w.x>w0.x&&w.y>=w0.y-3&&w.y<=w0.y+5&&rvNum(w.t)!=null).sort((a,b)=>Math.abs(a.y-w0.y)-Math.abs(b.y-w0.y)||a.x-b.x)[0];return c?rvNum(c.t):null;};
+  // dados do cabeçalho (ficam guardados com o recibo e aparecem na ficha do funcionário)
+  const D={};R.dados=D;const esq=l=>l.w.filter(w=>w.x<240);
+  const lp=lines.find(l=>/^PROFISSAO\b/.test(l.n));if(lp)D.profissao=esq(lp).slice(1).map(w=>w.t).join(' ').trim()||null;
+  const lv=lines.find(l=>l.n.includes('VALOR HORARIO'));if(lv){const v=lv.w.map(w=>rvNum(w.t)).filter(v=>v!=null);if(v.length)D.valor_hora=v[v.length-1];}
+  if(m=all.match(/FIM CONTRATO:?\s*(\d{2})\/(\d{2})\/(\d{4})/))D.fim_contrato=`${m[3]}-${m[2]}-${m[1]}`;
+  const lti=lines.find(l=>/^N.?\s?TITULARES/.test(l.n));if(lti){D.cartao_refeicao=/CARTAO REFEI/.test(lti.n);D.titulares=esq(lti).map(w=>w.t).join(' ').replace(/^N.?\s?Titulares/i,'').replace(/Cart[ãa]o refei[çc][ãa]o/i,'').trim()||null;}
+  if(m=all.match(/N.?\s?DEPENDENTES\s+(\d+)/))D.dependentes=+m[1];
+  const lsg=lines.find(l=>/^SEGURADORA/.test(l.n));if(lsg){const t=esq(lsg).slice(1).map(w=>w.t).join(' ');const sg=t.replace(/\s*\/\s*Ap[óo]lice.*$/i,'').trim();
+    if(sg&&!/conversor/i.test(sg)){D.seguradora=sg;const ap=t.match(/Ap[óo]lice\s+n.?\s*(\S+)/i);if(ap)D.apolice=ap[1];}}
+  if(R.num)D.num_func=R.num;
   R.retrib_mensal=near('RETRIB');const lh=lt('HORAS P/SEMANA');if(lh){const v=lh.w.map(w=>rvNum(w.t)).filter(v=>v!=null);R.horas_semana=v.length?v[v.length-1]:null;}
   // corpo: entre o cabeçalho das colunas e o fim das linhas
   const hd=lines.find(l=>l.n.includes('ABONOS')&&l.n.includes('DESCONTOS'));const ltot=lt('TOTAL DO RECIBO');
@@ -3984,6 +3997,7 @@ function rvParsePage(ws){
     R.linhas.push({cod:e.cod,desc:e.desc,abono:a&&!des?v:null,desconto:des?v:null});if(!a)return;const d=normTxt(e.desc);
     if(!des){if(/^VENCIMENTO|^ORDENADO|SALARIO BASE/.test(d))S.vencimento+=v;else if(/ALIMENT|REFEI/.test(d))S.sub_alimentacao+=v;else if(/NATAL/.test(d))S.sub_natal+=v;else if(/FERIAS/.test(d))S.sub_ferias+=v;else if(/DIUTURN/.test(d))S.diuturnidades+=v;else S.outros_abonos+=v;}
     else{if(/SOCIAL|TSU|SEG\.? ?SOC/.test(d))S.tsu_trab+=v;else if(/I\.?\s?R\.?\s?S/.test(d))S.irs+=v;else S.outros_descontos+=v;}});
+  {const bx=R.linhas.find(l=>/BAIXA/.test(normTxt(l.desc))&&l.desconto);if(bx)R.dados.baixa=`${bx.desc}: ${fmt(bx.desconto)}`;}
   Object.assign(R,Object.fromEntries(Object.entries(S).map(([k,v])=>[k,r2(v)])));
   // totais: a linha acima de «Sub-total» tem total de abonos e de descontos; a linha abaixo de «TOTAL DO RECIBO» tem sub-total, [cartão refeição], total
   const vals=l=>l?l.w.map(w=>rvNum(w.t)).filter(v=>v!=null):[];
@@ -4057,7 +4071,7 @@ async function rvGravar(){
   const rows=[], fichas=[];
   for(let i=0;i<rvLidos.length;i++){const r=rvLidos[i];const fid=+$('rvF'+i).value, mv=$('rvM'+i).value;
     if(!fid||!mv){toast('Falta escolher o funcionário ou o mês de '+(r.nome||'um recibo'));$('rvB'+i).scrollIntoView({behavior:'smooth'});return;}
-    const row={owner_id:UID,funcionario_id:fid,ano:+mv.slice(0,4),mes:+mv.slice(5,7),tipo:r.tipo||'Mensal',categoria:r.categoria||null,retrib_mensal:r.retrib_mensal??null,horas_semana:r.horas_semana??null,linhas:r.linhas,doc_pagina:r.pagina};
+    const row={owner_id:UID,funcionario_id:fid,ano:+mv.slice(0,4),mes:+mv.slice(5,7),tipo:r.tipo||'Mensal',categoria:r.categoria||null,dados:r.dados||null,retrib_mensal:r.retrib_mensal??null,horas_semana:r.horas_semana??null,linhas:r.linhas,doc_pagina:r.pagina};
     RV_CAMPOS.forEach(([k])=>{const s=String($(`rv_${k}_${i}`).value).trim();row[k]=s===''?null:(rvNum(s)??(parseFloat(s.replace(',','.'))));});
     rows.push({row,file:r.file});
     const c=$('rvC'+i);if(c&&c.checked&&r.fn&&r.fn.id===fid){const u={};[['nif',r.nif],['niss',r.niss],['data_admissao',r.data_admissao],['funcao',r.categoria]].forEach(([k,v])=>{if(v&&!r.fn[k])u[k]=v;});if(Object.keys(u).length)fichas.push([fid,u]);}}
@@ -4068,6 +4082,8 @@ async function rvGravar(){
       row.doc_path=paths.get(file);}
     const {error}=await sb.from('caixa_recibos_venc').upsert(rows.map(x=>x.row),{onConflict:'owner_id,funcionario_id,ano,mes,tipo'});if(error)throw error;
     for(const [fid,u] of fichas){await sb.from('caixa_funcionarios').update(u).eq('id',fid);}
+    for(const fid of new Set(rows.map(x=>x.row.funcionario_id))){const f=(fnCache||[]).find(x=>x.id===fid);const re=/^Recibo \S+\/\d{4}:/;
+      if(f&&f.notas&&f.notas.split('\n').some(l=>re.test(l.trim()))){const n=f.notas.split('\n').filter(l=>!re.test(l.trim())).join('\n').trim();await sb.from('caixa_funcionarios').update({notas:n||null}).eq('id',fid);}}
     closeSheet();toast(`${rows.length} recibo${rows.length>1?'s':''} gravado${rows.length>1?'s':''} ✓`);rvAno=rows[0].row.ano;await fnLoad(true);if(MOD==='ferias')renderMod();
   }catch(e){toast('Erro: '+(e.message||e));$('rvGo').disabled=false;$('rvGo').textContent='Gravar';}
 }
@@ -4082,11 +4098,30 @@ async function rvVer(id){
 async function rvAbrir(path,pag){const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(path,120);if(error){toast('Erro: '+error.message);return;}window.open(data.signedUrl+'#page='+pag,'_blank');}
 async function rvApagar(id){if(!confirm('Apagar este recibo da app? (o PDF original fica na contabilidade)'))return;
   const {error}=await sb.from('caixa_recibos_venc').delete().eq('id',id);if(error){toast(error.message);return;}closeSheet();toast('Apagado');renderMod();}
+function ffTab(n){[1,2].forEach(i=>{const p=$('ffP'+i),t=$('ffT'+i);if(p)p.style.display=i===n?'':'none';if(t)t.classList.toggle('on',i===n);});}
 async function rvFnLista(fid){const L=$('rvFnList');if(!L)return;
-  try{const {data,error}=await sb.from('caixa_recibos_venc').select('id,ano,mes,tipo,liquido,custo_total').eq('funcionario_id',fid).order('ano',{ascending:false}).order('mes',{ascending:false}).limit(12);if(error)throw error;
-    rvRows=(rvRows||[]).concat((data||[]).filter(d=>!(rvRows||[]).some(x=>x.id===d.id)));
-    L.innerHTML=(data||[]).length?(data||[]).map(r=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)"><div style="flex:1">${MES_ABBR[r.mes-1]} ${r.ano}${r.tipo!=='Mensal'?' · '+escH(r.tipo):''}</div><div class="pv">líquido ${fmt(r.liquido)}</div><button class="logout" style="color:var(--accent)" onclick="closeSheet();rvVer(${r.id})">ver</button></div>`).join(''):'<span style="color:var(--muted)">Ainda sem recibos. Junta-os em Mapa de férias → Recibos.</span>';
-  }catch(e){L.innerHTML=noTable(e)?'<span style="color:var(--muted)">Falta correr recibos_vencimento.sql no Supabase.</span>':`<span style="color:var(--danger)">${escH(e.message||e)}</span>`;}
+  const juntar=`<label class="drop" style="margin-top:12px;padding:12px"><input type="file" accept="application/pdf" multiple onchange="rvJuntar(this)"><strong>Juntar recibos</strong> (PDF da contabilidade)</label>`;
+  try{const {data,error}=await sb.from('caixa_recibos_venc').select('*').eq('funcionario_id',fid).order('ano',{ascending:false}).order('mes',{ascending:false});if(error)throw error;
+    const R=data||[];rvRows=(rvRows||[]).filter(x=>x.funcionario_id!==fid).concat(R);
+    $('ffT2').textContent=`Recibos${R.length?' ('+R.length+')':''}`;
+    if(!R.length){L.innerHTML='<div class="empty">Ainda sem recibos deste funcionário. Os dados (categoria, retribuição, horário, IRS…) aparecem aqui quando juntares o primeiro.</div>'+juntar;return;}
+    const u=R.find(r=>r.tipo==='Mensal')||R[0], D=u.dados||{}, hj=todayISO();
+    const kv=(l,v,c)=>v==null||v===''?'':`<div><small>${l}</small><b class="${c||''}">${v}</b></div>`;
+    const fimTxt=D.fim_contrato?fmtD(D.fim_contrato)+(D.fim_contrato<hj?' · já passou':''):null;
+    const fimAviso=D.fim_contrato&&D.fim_contrato>=hj&&(new Date(D.fim_contrato)-new Date(hj))/864e5<=60;
+    const anos=[...new Set(R.map(r=>r.ano))];
+    const linha=r=>`<tr style="cursor:pointer" onclick="rvVer(${r.id})"><td>${MES_ABBR[r.mes-1]}${r.tipo!=='Mensal'?' <small>'+escH(r.tipo)+'</small>':''}</td><td class="pv">${n2(r.total_abonos)}</td><td class="pv">${n2(r.liquido)}</td><td class="pv">${n2(r.custo_total)}</td></tr>`;
+    const tot=(rs,k)=>rs.reduce((a,r)=>a+(+r[k]||0),0), n2=v=>v==null?'—':Number(v).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
+    L.innerHTML=`<div style="font-size:12.5px;color:var(--muted)">Dados do recibo de <b>${MES_ABBR[u.mes-1]} ${u.ano}</b>. Atualizam-se sozinhos a cada recibo novo.</div>
+      <div class="finKpi">${kv('Categoria',escH(u.categoria||''))}${kv('Profissão',escH(D.profissao||''))}${kv('Retribuição mensal',u.retrib_mensal!=null?fmt(u.retrib_mensal):null,'pv')}${kv('Valor por hora',D.valor_hora!=null?fmt(D.valor_hora):null,'pv')}
+        ${kv('Horas por semana',u.horas_semana!=null?String(+u.horas_semana).replace('.',','):null)}${kv('Titulares (IRS)',escH(D.titulares||''))}${kv('Dependentes',D.dependentes)}${kv('Cartão refeição',D.cartao_refeicao==null?null:(D.cartao_refeicao?'Sim':'Não'))}
+        ${kv('Seguro de acidentes de trabalho',escH([D.seguradora,D.apolice?'apólice '+D.apolice:''].filter(Boolean).join(' · ')))}${kv('Fim de contrato',fimTxt)}${kv('N.º na contabilidade',escH(D.num_func||''))}</div>
+      ${fimAviso?`<div class="warnBox" style="margin-top:8px">O contrato termina a <b>${fmtD(D.fim_contrato)}</b>: decidir renovação.</div>`:''}
+      ${D.baixa?`<div class="warnBox" style="margin-top:8px">No recibo de ${MES_ABBR[u.mes-1]}: ${escH(D.baixa)}.</div>`:''}
+      ${anos.map(a=>{const rs=R.filter(r=>r.ano===a);return `<div class="tw rvFnT" style="margin-top:12px"><table><tr><th>${a} · €</th><th>Ilíquido</th><th>Líquido</th><th>Custo</th></tr>${rs.map(linha).join('')}
+        <tr class="tot"><td>Total</td><td class="pv">${n2(tot(rs,'total_abonos'))}</td><td class="pv">${n2(tot(rs,'liquido'))}</td><td class="pv">${n2(tot(rs,'custo_total'))}</td></tr></table></div>`;}).join('')}
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Toca num mês para ver o recibo completo e abrir o PDF.</div>${juntar}`;
+  }catch(e){L.innerHTML=noTable(e)?'<span style="color:var(--muted)">Falta correr recibos_vencimento.sql no Supabase.</span>':/dados/.test(String(e.message||e))?'<span style="color:var(--muted)">Falta correr recibos_vencimento_v2.sql no Supabase.</span>':`<span style="color:var(--danger)">${escH(e.message||e)}</span>`;}
 }
 
 </script>
