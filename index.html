@@ -3844,10 +3844,12 @@ async function finLoad(force){
   const usados=new Set();
   const L=fs.map(f=>{
     const P=ps.filter(p=>p.financiamento_id===f.id);
-    const venc=P.filter(p=>p.data_vencimento<=hj), fut=P.filter(p=>p.data_vencimento>hj);
+    // liquidado: desativado na App de Despesas ou já passou a data de fim do contrato (as prestações do plano depois dessa data não contam)
+    const acabou=f.ativo===false||(f.data_fim&&f.data_fim<hj);
+    const venc=P.filter(p=>p.data_vencimento<=hj&&!(acabou&&f.data_fim&&p.data_vencimento>f.data_fim)), fut=acabou?[]:P.filter(p=>p.data_vencimento>hj);
     const ult=venc[venc.length-1]||null, prox=fut[0]||null;
     const capFut=fut.reduce((a,p)=>a+(+p.capital||0),0);
-    const divida=!P.length?(+f.valor_em_divida||0):Math.max(ult?(+ult.capital_final||0):(+f.valor_total||0),capFut);
+    const divida=acabou?0:!P.length?(+f.valor_em_divida||0):Math.max(ult?(+ult.capital_final||0):(+f.valor_total||0),capFut);
     // movimentos do banco deste financiamento: n.º do contrato no descritivo, ou sigla da entidade (DLL = De Lage Landen)
     const dg=finDig(f.num_contrato);
     const siglas=String(f.entidade||'').split(/[^A-Za-z]+/).filter(w=>w.length>=2&&w.length<=4&&w===w.toUpperCase());
@@ -3866,9 +3868,9 @@ async function finLoad(force){
       const m=grandes.find(x=>!lig.has(x.id)&&Math.abs(new Date(x.data+'T12:00:00').getTime()-d0)<=14*864e5);
       if(m)lig.add(m.id);chk.push({p,m:m||null});});
     const ultBanco=grandes[grandes.length-1]||null;
-    const ativo=f.ativo!==false&&(fut.length>0||divida>0.01);
+    const ativo=!acabou&&(fut.length>0||divida>0.01);
     return {f,P,venc,fut,ult,prox,divida,prest,mine,chk,fimB,bco,falta:chk.filter(x=>!x.m).map(x=>x.p),semCat:mine.filter(m=>m.categoria!=='financiamento'),ultBanco,ativo,
-      fim:(P.length?P[P.length-1].data_vencimento:f.data_fim)||null,pct:+f.valor_total?Math.max(0,Math.min(100,Math.round((1-divida/+f.valor_total)*100))):null};
+      fim:(acabou&&f.data_fim)||(P.length?P[P.length-1].data_vencimento:f.data_fim)||null,pct:+f.valor_total?Math.max(0,Math.min(100,Math.round((1-divida/+f.valor_total)*100))):null};
   }).sort((a,b)=>b.divida-a.divida);
   FIN={L,fimMov};return FIN;
 }
