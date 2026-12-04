@@ -276,6 +276,17 @@
     .hubSq .sq-name{font-size:14px}.hubSq .sq-sub{display:none}.hubSq .sq-stat{font-size:10.5px;padding:2px 7px;margin-top:5px}
   }
   .hubList{max-width:760px;margin:18px auto 0;display:grid;gap:10px}
+  .efCard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+  .efHead{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:4px}
+  .efN{background:var(--danger);color:#fff;border-radius:999px;min-width:22px;height:22px;padding:0 7px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+  .efRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .efD{width:66px;flex:none;font-weight:700;text-transform:capitalize}
+  .efWhat{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .efBtn{flex:none;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 10px;cursor:pointer}
+  .efNote{font-size:11.5px;color:var(--muted);margin-top:8px}
+  .efOk{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 14px}
+  .efFech{font-size:12.5px;color:var(--muted);margin:-4px 4px 14px}.efFech summary{cursor:pointer}
+  .efFech div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
   .hubLine{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
   .hubLine .dot{width:10px;height:10px;border-radius:50%;flex:none}
   .hubLine b{font-weight:600}.hubLine span{color:var(--muted)}
@@ -507,10 +518,11 @@ function togglePriv(){PRIV=!PRIV;applyPriv();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!PRIV){PRIV=true;applyPriv();}});
 function renderHome(){
   try{$('homeDate').textContent=new Date().toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'})+' · Dentalsaúde';$('homeDate').textContent=$('homeDate').textContent.replace(' · Dentalsaúde','');}catch(e){}
-  $('homeOpts').innerHTML=`<div class="homeWrap"><div class="homeTitle">Escolhe a caixa</div>
+  $('homeOpts').innerHTML=`<div class="homeWrap"><div id="efBox"></div><div class="homeTitle">Escolhe a caixa</div>
     ${clinics.map(cl=>hcCard(cl.id,cl.nome,'caixa da clínica',HC_PIN)).join('')}
     ${hcCard('geral','Geral','as duas clínicas + caixa do grupo',HC_ALL,'geral')}</div>`;
   loadHomeStats().catch(e=>console.warn('resumo início',e));
+  if(typeof efHome==='function')efHome();
 }
 async function loadHomeStats(){
   const hoje=new Date(), ini=new Date(hoje.getFullYear(),hoje.getMonth()-1,1);
@@ -2567,7 +2579,7 @@ function renderHub(){
   try{const l=document.querySelector('#scrHome .hh-ic');if(l&&!$('hubLogo').innerHTML)$('hubLogo').innerHTML=l.innerHTML.replace(/hhg/g,'hhg2').replace(/hhb/g,'hhb2');}catch(e){}
   $('hubDate').textContent=new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('hubOpts').innerHTML=`<div class="hubGrid">
-    ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg')}
+    ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg','<span class="hubBadge r hidden" id="efBadge"></span>')}
     ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk')}
     ${hubSq('fer','Mapa de férias','funcionários, férias previstas e gozadas',"openMod('ferias')",'hsFer')}
     ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
@@ -2603,6 +2615,7 @@ async function loadHubStats(){
   }catch(e){$('hsFer').textContent=noTable(e)?'por ativar':'';}
   const L=$('hubList'); if(L)L.innerHTML=lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join('');
   pgHubStats();
+  efHub();
 }
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
@@ -3474,6 +3487,74 @@ async function pgHubStats(){
     if(sem7.length)lines.push(['#e08a2c',`<b>A pagar esta semana:</b> <span>${sem7.length} documento${sem7.length===1?'':'s'} · <span class="pv">${eur0(sem7.reduce((a,r)=>a+(+r.total||0),0))}</span></span>`]);
     const L=$('hubList');if(L&&lines.length)L.insertAdjacentHTML('afterbegin',lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join(''));
   }catch(e){const s=$('hsPag');if(s)s.textContent=noTable(e)?'por ativar':'';}
+}
+
+/* ===================== EM FALTA: folhas de caixa e mapas TPA por dia e por clínica =====================
+   As mesmas regras da verificação automática do Mac (verificar_falta.py, às 21:20):
+   - segunda a sábado, desde EF_DESDE;
+   - folha em falta = não há linha em caixa_folhas, mas há recibos clínicos (caixa_liquidacoes) nesse dia
+     (sem folha e sem recibos = clínica fechada, não conta); o dia de hoje só conta a partir das 21:00;
+   - TPA em falta = há folha com multibanco (total_mb>0) sem mb_real; só até ontem (a CGD chega no dia seguinte);
+   - fora os dias marcados como fechados (caixa_dias_fechados). */
+const EF_DESDE='2026-07-01';
+let EF=null;
+async function efCalc(){
+  const agora=new Date(), hj=isoD(agora), ontem=isoD(new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()-1));
+  const ate=agora.getHours()>=21?hj:ontem, de=EF_DESDE;
+  const [folhas,liq]=await Promise.all([fetchRange('caixa_folhas','clinica_id,data,total_mb,mb_real','data',de,ate),
+                                        fetchRange('caixa_liquidacoes','clinica_id,data_liq,categoria,valor','data_liq',de,ate)]);
+  let fechados=[],semTabela=false;
+  try{const {data,error}=await sb.from('caixa_dias_fechados').select('id,clinica_id,data,motivo').gte('data',de).lte('data',ate).order('data',{ascending:false});
+    if(error)throw error;fechados=data||[];}catch(e){if(noTable(e))semTabela=true;else throw e;}
+  const F={},R={};folhas.forEach(r=>F[r.clinica_id+'|'+r.data]=r);
+  liq.forEach(l=>{if(l.categoria==='clinico'){const k=l.clinica_id+'|'+l.data_liq;R[k]=(R[k]||0)+(+l.valor||0);}});
+  const fech=new Set(fechados.map(r=>r.clinica_id+'|'+r.data)), itens=[];
+  for(let d=new Date(ate+'T12:00');isoD(d)>=de;d.setDate(d.getDate()-1)){
+    if(d.getDay()===0)continue; const ds=isoD(d);
+    for(const cl of clinics){const k=cl.id+'|'+ds; if(fech.has(k))continue; const f=F[k];
+      if(!f){if(R[k]>0)itens.push({data:ds,clinica_id:cl.id,falta:'folha'});}
+      else if(ds<hj&&+f.total_mb>0&&f.mb_real==null)itens.push({data:ds,clinica_id:cl.id,falta:'tpa'});}
+  }
+  EF={itens,fechados,semTabela,de,ate};return EF;
+}
+const efDia=iso=>new Date(iso+'T12:00').toLocaleDateString('pt-PT',{weekday:'short'}).replace('.','')+' '+dm(iso);
+function efFechList(e){if(!e.fechados.length)return '';
+  return `<details class="efFech"><summary>Dias marcados como fechados (${e.fechados.length})</summary>${e.fechados.map(r=>`<div><span>${efDia(r.data)} · ${escH(clinicById[r.clinica_id]||'?')}${r.motivo?' · '+escH(r.motivo):''}</span><button class="efBtn" onclick="efReabrir(${r.id})">Reabrir</button></div>`).join('')}</details>`;}
+function efHtml(e){
+  if(!e.itens.length)return `<div class="efOk">✓ Folhas de caixa e mapas TPA em dia</div>${efFechList(e)}`;
+  const porDia={};e.itens.forEach(i=>(porDia[i.data]=porDia[i.data]||[]).push(i));
+  return `<div class="efCard"><div class="efHead"><b>Em falta</b><span class="efN">${e.itens.length}</span></div>
+    ${Object.keys(porDia).map(ds=>`<div class="efRow"><div class="efD">${efDia(ds)}</div><div class="efWhat">${porDia[ds].map(i=>`<span><b>${escH(clinicById[i.clinica_id]||'?')}</b> · ${i.falta==='folha'?'folha de caixa':'mapa TPA'}</span>`).join('')}</div><button class="efBtn" onclick="efFechar('${ds}')">Dia fechado</button></div>`).join('')}
+    <div class="efNote">Folha em falta: há recibos no TOConline nesse dia mas não há folha de caixa (sem recibos conta como fechado). Mapa TPA: só a partir do dia seguinte. Se a clínica esteve mesmo fechada, carrega em «Dia fechado».</div></div>${efFechList(e)}`;
+}
+async function efHome(){const box=$('efBox');if(!box)return;
+  try{box.innerHTML=efHtml(await efCalc());}catch(err){console.warn('em falta',err);box.innerHTML='';}}
+async function efHub(){
+  try{const e=await efCalc(), b=$('efBadge'), n=e.itens.length;
+    if(b){b.textContent=n;b.classList.toggle('hidden',!n);b.title=n+' documentos de caixa em falta';}
+    if(n){const dias=[...new Set(e.itens.map(i=>i.data))], f=e.itens.filter(i=>i.falta==='folha').length, t=n-f;
+      const L=$('hubList');if(L)L.insertAdjacentHTML('afterbegin',`<div class="hubLine" style="cursor:pointer" onclick="goHome()"><span class="dot" style="background:var(--danger)"></span><div><b>Em falta na caixa:</b> <span>${[f?f+' folha'+(f===1?'':'s')+' de caixa':'',t?t+' mapa'+(t===1?'':'s')+' TPA':''].filter(Boolean).join(' e ')} · ${dias.slice(0,3).map(efDia).join(', ')}${dias.length>3?' …':''}</span></div></div>`);}
+  }catch(err){console.warn('em falta',err);}
+}
+function efFechar(ds){
+  const e=EF||{itens:[],semTabela:false}, comFalta=new Set(e.itens.filter(i=>i.data===ds).map(i=>i.clinica_id));
+  openSheet(`<h3>Dia fechado</h3><div class="sub">${efDia(ds)}: não se pede folha de caixa nem mapa TPA</div>
+    ${e.semTabela?'<div class="warnBox">Falta ativar: corre uma vez o ficheiro <b>dias_fechados.sql</b> no Supabase (SQL Editor → colar tudo → Run).</div>':''}
+    <label class="fld">Clínicas</label>${clinics.map(c=>`<label class="chk"><input type="checkbox" class="efCl" value="${c.id}" ${comFalta.has(c.id)?'checked':''}>${escH(c.nome)}</label>`).join('')}
+    <label class="fld">Motivo</label><select class="fld-in" id="efMot"><option>Feriado municipal</option><option>Férias</option><option>Fechado</option><option>Outro</option></select>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="efGuardar('${ds}')" ${e.semTabela?'disabled':''}>Guardar</button></div>`);
+}
+async function efGuardar(ds){
+  const ids=[...document.querySelectorAll('.efCl:checked')].map(x=>x.value);if(!ids.length){toast('Escolhe a clínica');return;}
+  const motivo=$('efMot').value;
+  const {error}=await sb.from('caixa_dias_fechados').upsert(ids.map(id=>({owner_id:UID,clinica_id:id,data:ds,motivo})),{onConflict:'owner_id,clinica_id,data'});
+  if(error){toast('Erro: '+error.message);return;}
+  closeSheet();toast('Dia marcado como fechado ✓');efHome();
+}
+async function efReabrir(id){
+  if(!confirm('Voltar a pedir a folha de caixa e o mapa TPA deste dia?'))return;
+  const {error}=await sb.from('caixa_dias_fechados').delete().eq('id',id);if(error){toast('Erro: '+error.message);return;}
+  toast('Dia reaberto');efHome();
 }
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
