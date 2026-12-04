@@ -276,6 +276,9 @@
     .hubSq .sq-name{font-size:14px}.hubSq .sq-sub{display:none}.hubSq .sq-stat{font-size:10.5px;padding:2px 7px;margin-top:5px}
   }
   .hubList{max-width:760px;margin:18px auto 0;display:grid;gap:10px}
+  .pgConf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink);font-size:13px}
+  .pgConf small{display:block;color:var(--muted);font-size:11.5px}
+  .pgConf b{white-space:nowrap}
   .lbCard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:10px 12px;margin-top:12px}
   .lbCard.atr{border-left-color:var(--danger)}
   .lbIt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
@@ -3277,7 +3280,7 @@ function pgRelogio(d){
   const lbl=d==null?'sem data':d<0?'atraso':d===0?'vence':d===1?'dia':'dias';
   return `<div class="pgClock ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><div class="n">${txt}</div><div class="l">${lbl}</div></div>`;
 }
-const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão','Compensada (nota de crédito)'];
+const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão de crédito Santander','Cartão de crédito CGD','Compensada (nota de crédito)'];
 const PG_PESSOAL='Conta pessoal (a acertar)', PG_ACERTADO='Conta pessoal (acertado)';
 const PG_ATIVAS=r=>r.estado==='por_pagar'||r.estado==='por_confirmar';
 async function pgLoad(force){
@@ -3324,7 +3327,8 @@ async function pgAPagar(){
       <div class="kpi"><div class="k">Dentro do prazo</div><div class="v" style="color:var(--gain)">${c.ok.length}</div><div class="kpiSub pv">${fmt(c.soma(c.ok))}</div></div>
       <div class="kpi"><div class="k">Total a pagar</div><div class="v pv">${fmt(c.soma(c.a))}</div><div class="kpiSub">${c.a.length} documento${c.a.length===1?'':'s'}</div></div>
     </div>
-    ${c.conf.length?`<div class="warnBox">${c.conf.length} documento${c.conf.length===1?'':'s'} com dados por confirmar (toca para ver e corrigir).</div>`:''}
+    ${c.conf.length?`<div class="warnBox"><b>${c.conf.length} documento${c.conf.length===1?'':'s'} com dados por confirmar</b> — toca para abrir e corrigir:
+      ${c.conf.map(r=>`<div class="pgConf" onclick="pgEdit(${r.id})"><span>${escH(pgNome(r))}<small>${escH(r.numero||r.ficheiro||'')}${r.data?' · '+dm(r.data)+'/'+r.data.slice(2,4):''}${r.aviso?' · '+escH(r.aviso):''}</small></span><b class="pv">${fmt(r.total)} ›</b></div>`).join('')}</div>`:''}
     <div id="lbAviso"></div>
     <div class="bkFilters" style="margin-top:12px"><input type="search" placeholder="Procurar fornecedor, número, NIF…" value="${escH(pgQ)}" onchange="pgQ=this.value;renderMod()" style="flex:1;min-width:160px">
       <button class="btn sec" style="width:auto;padding:8px 14px;font-size:13px;margin:0" onclick="pgNovo()">+ Juntar à mão</button></div>
