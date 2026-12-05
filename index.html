@@ -139,6 +139,7 @@
   .eyeBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
   .eyeBtn svg{width:19px;height:19px}.eyeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .eyeBtn.sm{width:32px;height:32px}.eyeBtn.sm svg{width:16px;height:16px}
+  .rfBtn.on{background:var(--surface);color:var(--accent);border-color:var(--line)}.rfBtn.gira svg{animation:rfGira .8s linear infinite}@keyframes rfGira{to{transform:rotate(360deg)}}
   .sheetEye{float:right;position:sticky;top:0;z-index:3;margin:-4px -4px 6px 10px}
   /* ===== ecrã inicial (v01/12) ===== */
   .app{padding-top:calc(18px + env(safe-area-inset-top))}
@@ -440,6 +441,7 @@
     <button class="backBtn" onclick="goHub()" aria-label="Voltar ao início">‹</button>
     <div class="hh-ic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="hhg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123B52"/><stop offset="1" stop-color="#071C28"/></linearGradient><linearGradient id="hhb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1B92C6"/><stop offset="1" stop-color="#6FD3F7"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#hhg)"/><path d="M512 250 C600 206 724 198 772 286 C812 362 790 474 758 548 C730 612 716 690 700 768 C688 830 628 838 608 780 C588 718 572 652 512 652 C452 652 436 718 416 780 C396 838 336 830 324 768 C308 690 294 612 266 548 C234 474 212 362 252 286 C300 198 424 206 512 250 Z" fill="none" stroke="#fff" stroke-width="44" stroke-linejoin="round" transform="translate(61 50) scale(.88)"/><rect x="380" y="450" width="58" height="120" rx="16" fill="url(#hhb)"/><rect x="483" y="390" width="58" height="180" rx="16" fill="url(#hhb)"/><rect x="586" y="320" width="58" height="250" rx="16" fill="#FFD978"/></svg></div>
     <div class="hh-t"><h1>Registos diários</h1><div class="hh-sub" id="homeDate">Dentalsaúde</div></div>
+    <button class="eyeBtn rfBtn" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button class="eyeBtn" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
     <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Sair</button>
   </div>
@@ -454,6 +456,7 @@
       <span id="scopeLbl" class="scope-lbl hidden"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:flex-start">
+      <button class="eyeBtn rfBtn sm" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button class="eyeBtn sm" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
       <button class="logout" onclick="goHome()">Início</button>
       <button class="logout" onclick="doLogout()">Sair</button>
@@ -478,6 +481,7 @@
   <div class="homeHead hub">
     <div class="hh-ic" id="hubLogo"></div>
     <div class="hh-t"><h1>Dentalsaúde</h1><div class="hh-sub" id="hubDate"></div></div>
+    <button class="eyeBtn rfBtn" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button class="eyeBtn" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
     <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Sair</button>
   </div>
@@ -491,6 +495,7 @@
       <div><h1 id="modTitle"></h1><span id="modSub" class="scope-lbl"></span></div>
     </div>
     <div style="display:flex;gap:8px;align-items:flex-start">
+      <button class="eyeBtn rfBtn sm" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button class="eyeBtn sm" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
       <button class="logout" onclick="goHub()">Início</button>
       <button class="logout" onclick="doLogout()">Sair</button>
@@ -544,9 +549,29 @@ let PRIV=(()=>{try{return sessionStorage.getItem('caixa_ver')!=='1'}catch(e){ret
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
 function applyPriv(){document.body.classList.toggle('priv',PRIV);
-  document.querySelectorAll('.eyeBtn').forEach(b=>{b.innerHTML=PRIV?EYEOFF:EYE;b.classList.toggle('on',PRIV);b.title=PRIV?'Mostrar valores':'Esconder valores';});
+  document.querySelectorAll('.eyeBtn:not(.rfBtn)').forEach(b=>{b.innerHTML=PRIV?EYEOFF:EYE;b.classList.toggle('on',PRIV);b.title=PRIV?'Mostrar valores':'Esconder valores';});
   try{sessionStorage.setItem('caixa_ver',PRIV?'0':'1')}catch(e){}}
 function togglePriv(){PRIV=!PRIV;applyPriv();}
+// ---- botão Atualizar: se houver versão nova da app recarrega tudo; senão volta a ler os dados do ecrã atual (sem perder a sessão) ----
+let APP_HASH=null;
+async function appHash(){const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  const t=await r.text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h+':'+t.length;}
+window.addEventListener('load',()=>{appHash().then(h=>APP_HASH=h).catch(()=>{});});
+let rfBusy=false;
+async function appRefresh(b){if(rfBusy)return;rfBusy=true;const bs=document.querySelectorAll('.rfBtn');bs.forEach(x=>x.classList.add('gira'));
+  try{
+    try{const h=await appHash();if(APP_HASH&&h!==APP_HASH){toast('Há uma versão nova da app: a recarregar…');setTimeout(()=>location.reload(),400);return;}if(!APP_HASH)APP_HASH=h;}catch(e){}
+    const vis=id=>{const e=$(id);return e&&!e.classList.contains('hidden');};
+    fnCache=null;fmRows=null;FIN=null;bkRegrasCache=null;
+    if(vis('scrHub')){renderHub();}
+    else if(vis('scrMod')){closeSheet();await renderMod();}
+    else if(vis('scrHome')){renderHome();}
+    else if(vis('scrApp')){if(['Lançar','Importar'].includes(curView)){toast('Neste ecrã não há dados para atualizar');return;}go(curView);}
+    else{location.reload();return;}
+    toast('Atualizado ✓');
+  }catch(e){toast('Erro ao atualizar: '+(e.message||e));}
+  finally{setTimeout(()=>{bs.forEach(x=>x.classList.remove('gira'));rfBusy=false;},500);}
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!PRIV){PRIV=true;applyPriv();}});
 function renderHome(){
   try{$('homeDate').textContent=new Date().toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'})+' · Dentalsaúde';$('homeDate').textContent=$('homeDate').textContent.replace(' · Dentalsaúde','');}catch(e){}
@@ -2635,7 +2660,7 @@ function sqlFaltaCard(){return `<div class="card wide"><h2>Falta ativar esta ár
 const HUB_IC={
   reg:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h12v18.4l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></svg>',
   bnk:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M4.5 9.5h15"/><path d="M6.5 12v5.5M10.2 12v5.5M13.8 12v5.5M17.5 12v5.5"/><path d="M4 20.5h16"/></svg>',
-  fer:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5a9 9 0 0 1 18 0z"/><path d="M12 2.5c-2.6 2.4-3.6 5.5-3.6 9M12 2.5c2.6 2.4 3.6 5.5 3.6 9"/><path d="M12 11.5v7.2a2 2 0 0 1-4 0"/><path d="M3 21.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/></svg>',
+  fer:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5v-1.2A5.3 5.3 0 0 1 7.8 14h2.4a5.3 5.3 0 0 1 5.3 5.3v1.2"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.2a5.3 5.3 0 0 1 3.5 5v1.3"/></svg>',
   pag:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l4 4v4"/><path d="M14 3v4h4"/><path d="M7.5 8.5h4M7.5 12h5M7.5 15.5h3"/><circle cx="17.5" cy="17.5" r="4"/><path d="M17.5 15.6v2l1.3 1.2"/></svg>'
 };
 function hubSq(cls,nome,sub,act,id,extra){return `<button class="hubSq ${cls}" onclick="${act}">${extra||''}<div class="sq-ic">${HUB_IC[cls]}</div><div><div class="sq-name">${nome}</div><div class="sq-sub">${sub}</div><div class="sq-stat" id="${id}"></div></div></button>`;}
