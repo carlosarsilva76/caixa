@@ -139,6 +139,7 @@
   .eyeBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
   .eyeBtn svg{width:19px;height:19px}.eyeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .eyeBtn.sm{width:32px;height:32px}.eyeBtn.sm svg{width:16px;height:16px}
+  .sheetEye{float:right;position:sticky;top:0;z-index:3;margin:-4px -4px 6px 10px}
   /* ===== ecrã inicial (v01/12) ===== */
   .app{padding-top:calc(18px + env(safe-area-inset-top))}
   .homeHead{max-width:520px;margin:4px auto 22px;display:flex;align-items:center;gap:12px}
@@ -2701,7 +2702,7 @@ function renderMod(){
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
 /* folha (editor) */
-function openSheet(html){$('sheetHost').innerHTML=`<div class="sheetBg" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`;}
+function openSheet(html){$('sheetHost').innerHTML=`<div class="sheetBg" onclick="if(event.target===this)closeSheet()"><div class="sheet"><button class="eyeBtn sm sheetEye" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>${html}</div></div>`;applyPriv();}
 function closeSheet(){const h=$('sheetHost');if(h)h.innerHTML='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
 
