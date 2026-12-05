@@ -139,6 +139,7 @@
   .eyeBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
   .eyeBtn svg{width:19px;height:19px}.eyeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .eyeBtn.sm{width:32px;height:32px}.eyeBtn.sm svg{width:16px;height:16px}
+  .bkAt{display:flex;gap:6px;flex-wrap:wrap;width:100%}.bkAt button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}.bkAt button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   .bkRange{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bkRange label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}.bkRange input[type=date]{width:auto}
   .rfBtn.on{background:var(--surface);color:var(--accent);border-color:var(--line)}.rfBtn.gira svg{animation:rfGira .8s linear infinite}@keyframes rfGira{to{transform:rotate(360deg)}}
   .sheetEye{float:right;position:sticky;top:0;z-index:3;margin:-4px -4px 6px 10px}
@@ -3008,7 +3009,7 @@ async function bkMovimentos(){
   const ent=all.filter(m=>m.valor>0).reduce((a,m)=>a+ +m.valor,0),sai=all.filter(m=>m.valor<0).reduce((a,m)=>a+ +m.valor,0),pc=all.filter(m=>!m.categoria).length;
   $('modBody').innerHTML=`<div class="card wide"><div class="bkFilters">
       <span class="bkRange"><label>De <input type="date" value="${de}" onchange="if(this.value){bkF.de=this.value;renderMod();}"></label><label>até <input type="date" value="${ate}" onchange="if(this.value){bkF.ate=this.value;renderMod();}"></label>
-      <select onchange="bkAtalho(this.value)"><option value="">Atalhos…</option><option value="m0">Este mês</option><option value="m1">Mês passado</option><option value="m3">Últimos 3 meses</option><option value="a0">Este ano</option><option value="a1">Ano passado</option></select></span>
+      </span><div class="bkAt">${[['m0','Este mês'],['m1','Mês passado'],['m3','Últimos 3 meses'],['a0','Este ano'],['a1','Ano passado']].map(([k,l])=>{const r=bkAtalhoDatas(k);return `<button type="button" class="${r.de===de&&r.ate===ate?'on':''}" onclick="bkAtalho('${k}')">${l}</button>`;}).join('')}</div>
       <select onchange="bkF.banco=this.value;renderMod()"><option value="">Todos os bancos</option>${['CGD','Santander'].map(b=>`<option${bkF.banco===b?' selected':''}>${b}</option>`).join('')}</select>
       <select onchange="bkF.tipo=this.value;renderMod()"><option value="">Entradas e saídas</option><option value="s"${bkF.tipo==='s'?' selected':''}>Só saídas</option><option value="e"${bkF.tipo==='e'?' selected':''}>Só entradas</option></select>
       <label class="chk" style="margin:0"><input type="checkbox" ${bkF.so?'checked':''} onchange="bkF.so=this.checked;renderMod()">Por classificar (${pc})</label>
@@ -3021,13 +3022,14 @@ async function bkMovimentos(){
         <div class="v ${m.valor<0?'neg':'pos'}">${m.valor>0?'+':''}${fmt(m.valor)}</div></div>`;}).join('')||'<div class="empty">Sem movimentos'+(all.length?' com estes filtros':' entre estas datas')+'.</div>'}</div></div>`;
 }
 function bkFimMes(ym){return isoD(new Date(+ym.slice(0,4),+ym.slice(5,7),0));}
-function bkAtalho(v){if(!v)return;const h=new Date(),y=h.getFullYear(),ym=(a,m)=>isoD(new Date(a,m,1)).slice(0,7);let de,ate;
+function bkAtalho(v){const r=bkAtalhoDatas(v);if(!r.de)return;bkF.de=r.de;bkF.ate=r.ate;renderMod();}
+function bkAtalhoDatas(v){const h=new Date(),y=h.getFullYear(),ym=(a,m)=>isoD(new Date(a,m,1)).slice(0,7);let de,ate;
   if(v==='m0'){de=ym(y,h.getMonth())+'-01';ate=bkFimMes(ym(y,h.getMonth()));}
   else if(v==='m1'){const k=ym(y,h.getMonth()-1);de=k+'-01';ate=bkFimMes(k);}
   else if(v==='m3'){de=ym(y,h.getMonth()-2)+'-01';ate=isoD(h);}
   else if(v==='a0'){de=y+'-01-01';ate=y+'-12-31';}
   else if(v==='a1'){de=(y-1)+'-01-01';ate=(y-1)+'-12-31';}
-  bkF.de=de;bkF.ate=ate;renderMod();}
+  return {de,ate};}
 function catOptions(sel){const g={d:'Despesas',r:'Entradas (já contadas na caixa)',n:'Outros'};return `<option value="">— por classificar —</option>`+Object.entries(g).map(([t,l])=>`<optgroup label="${l}">${BCAT.filter(c=>c[2]===t).map(([k,n])=>`<option value="${k}"${sel===k?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('');}
 function clinSel(id,sel,vazio){return `<select class="fld-in" id="${id}"><option value="">${vazio||'Comum às duas'}</option>${clinics.map(c=>`<option value="${c.id}"${sel===c.id?' selected':''}>${escH(c.nome)}</option>`).join('')}</select>`;}
 function bkFind(id){for(const a in bkCache){if(Array.isArray(bkCache[a])){const m=bkCache[a].find(x=>x.id===id);if(m)return m;}}return null;}
