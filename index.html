@@ -4055,7 +4055,8 @@ function rvForm(ex){
     return `<div class="rvBlk" id="rvB${i}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${escH(r.nome||'?')}</b><span style="color:var(--muted);font-size:12.5px">${r.mes?MES_ABBR[r.mes-1]+' '+r.ano:'mês?'} · pág. ${r.pagina}</span></div>
       <div class="grid2"><div><label class="fld">Funcionário na app</label><select class="fld-in" id="rvF${i}">${fOpt(fid)}</select></div>
         <div><label class="fld">Mês</label><input class="fld-in" type="month" id="rvM${i}" value="${r.ano&&r.mes?r.ano+'-'+String(r.mes).padStart(2,'0'):''}"></div></div>
-      ${!r.fn?`<div class="warnBox" id="rvW${i}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Não encontrei este nome nos funcionários: escolhe acima ou cria-o.</span><button class="btn sec" style="margin:0;padding:6px 12px" onclick="rvNovoFn(${i})">Criar funcionário</button></div>`:''}
+      ${!r.fn?`<div class="warnBox" id="rvW${i}"><div>Não encontrei este nome nos funcionários. Escolhe acima ou cria-o aqui (podes corrigir o nome):</div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><input class="fld-in" style="margin:0;flex:1" id="rvN${i}" value="${escH(r.nome||'')}"><button type="button" class="btn" style="margin:0;padding:8px 14px;white-space:nowrap;flex:0 0 auto;width:auto" id="rvNB${i}" onclick="rvNovoFn(${i})">Criar funcionário</button></div><div id="rvNE${i}" style="font-size:12.5px;margin-top:6px"></div></div>`:''}
       ${fid&&ex[fid+'|'+r.ano+'|'+r.mes+'|'+r.tipo]?'<div class="warnBox">Já existe o recibo deste mês: vai ser substituído.</div>':''}
       ${r.avisos.map(a=>`<div class="warnBox">${escH(a)}</div>`).join('')}
       <div class="grid2 rvG">${RV_CAMPOS.map(([k,l])=>`<div><label class="fld">${l}</label><input class="fld-in pv" inputmode="decimal" id="rv_${k}_${i}" value="${r[k]!=null?String(r[k]).replace('.',','):''}"${['tsu_empresa','custo_total'].includes(k)?' style="background:var(--bg)"':''} oninput="rvRecalc(${i})"></div>`).join('')}</div>
@@ -4067,8 +4068,9 @@ function rvForm(ex){
 }
 // criar o funcionário a partir do recibo (só uma vez por nome; liga todos os recibos desse nome)
 let rvCriando=false;
-async function rvNovoFn(i){if(rvCriando)return;const r=rvLidos[i];
-  const nome=(prompt('Criar este funcionário na app?\n\nConfirma ou corrige o nome:',r.nome||'')||'').replace(/\s+/g,' ').trim();if(!nome)return;
+async function rvNovoFn(i){if(rvCriando)return;const r=rvLidos[i], E=$('rvNE'+i), B=$('rvNB'+i);
+  const nome=(($('rvN'+i)||{}).value||r.nome||'').replace(/\s+/g,' ').trim();if(!nome){if(E)E.textContent='Escreve o nome.';return;}
+  if(B){B.disabled=true;B.textContent='A criar…';}if(E)E.textContent='';
   const mesmo=x=>(r.nif&&x.nif===r.nif)||(r.niss&&x.niss===r.niss)||normTxt(x.nome)===normTxt(r.nome);
   rvCriando=true;try{
     let f=(fnCache||[]).find(x=>normTxt(x.nome)===normTxt(nome));
@@ -4079,7 +4081,7 @@ async function rvNovoFn(i){if(rvCriando)return;const r=rvLidos[i];
     rvLidos.forEach((x,j)=>{const sel=$('rvF'+j);if(!sel)return;
       if(![...sel.options].some(o=>+o.value===f.id)){const o=document.createElement('option');o.value=f.id;o.textContent=f.nome;sel.appendChild(o);}
       if(j===i||(!x.fn&&mesmo(x))){x.fn=f;sel.value=f.id;const w=$('rvW'+j);if(w)w.remove();}});
-  }catch(e){toast('Erro: '+(e.message||e));}finally{rvCriando=false;}
+  }catch(e){if(E)E.innerHTML=`<span style="color:var(--danger)">Não consegui criar: ${escH(e.message||e)}</span>`;toast('Erro: '+(e.message||e));if(B){B.disabled=false;B.textContent='Criar funcionário';}}finally{rvCriando=false;}
 }
 // partir o PDF da contabilidade: cada recibo fica com a sua página (só o original, sem o duplicado)
 let rvPdfLibP=null;
