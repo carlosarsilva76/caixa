@@ -2645,7 +2645,7 @@ function renderHub(){
   $('hubOpts').innerHTML=`<div class="hubGrid">
     ${hubSq('reg','Registos diários','caixa, folhas, médicos, cheques-dentista','goHome()','hsReg','<span class="hubBadge r hidden" id="efBadge"></span>')}
     ${hubSq('bnk','Bancos','extratos, despesas, balanço mensal',"openMod('bancos')",'hsBnk','<span class="hubBadge r hidden" id="exBadge"></span>')}
-    ${hubSq('fer','Funcionários e férias','mapa de férias, fichas e recibos de vencimento',"openMod('ferias')",'hsFer')}
+    ${hubSq('fer','Funcionários','fichas, recibos de vencimento e mapa de férias',"openMod('ferias')",'hsFer')}
     ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
   </div><div id="finHub" class="finHubBox"></div><div class="hubList" id="hubList"></div>`;
   loadHubStats();
@@ -2687,9 +2687,9 @@ async function loadHubStats(){
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
 let MOD='', MTAB='';
-const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Mapa','Funcionários','Recibos','Resumo'],fin:['Em vigor','Terminados'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
+const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Estatísticas','Regras'],ferias:['Funcionários','Recibos de vencimento','Mapa de férias','Resumo das férias'],fin:['Em vigor','Terminados'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
 function openMod(m,tab){MOD=m;MTAB=tab||MOD_TABS[m][0];
-  $('modTitle').textContent={bancos:'Bancos',ferias:'Funcionários e férias',pagar:'A pagamento',fin:'Financiamentos'}[m];
+  $('modTitle').textContent={bancos:'Bancos',ferias:'Funcionários',pagar:'A pagamento',fin:'Financiamentos'}[m];
   show('scrMod');renderMod();}
 function setMTab(t){MTAB=t;renderMod();}
 function renderMod(){
@@ -2699,7 +2699,7 @@ function renderMod(){
   const fn=MOD==='bancos'?{Balanço:bkBalanco,Movimentos:bkMovimentos,Importar:bkImportar,Extratos:bkExtratos,Estatísticas:bkStats,Regras:bkRegras}[MTAB]
                         :MOD==='pagar'?{'A pagar':pgAPagar,'Faturas em falta':pgFaltaFat,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
                         :MOD==='fin'?{'Em vigor':finEmVigor,Terminados:finTerminados}[MTAB]
-                        :{Mapa:fmMapa,Funcionários:fmFuncionarios,Recibos:fmRecibos,Resumo:fmResumo}[MTAB];
+                        :{'Mapa de férias':fmMapa,Funcionários:fmFuncionarios,'Recibos de vencimento':fmRecibos,'Resumo das férias':fmResumo}[MTAB];
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
 /* folha (editor) */
