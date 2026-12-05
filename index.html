@@ -250,6 +250,7 @@
   .finKpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
   .finKpi>div{background:var(--bg);border-radius:12px;padding:8px 10px}.finKpi small{display:block;font-size:11px;color:var(--muted)}.finKpi b{font-size:15px}
   .finOk{font-size:12.5px;margin-top:10px;color:#1d8a6a}.finNo{font-size:12.5px;margin-top:8px;color:var(--muted)}
+  .rvFnT td.rvSh{padding:2px 0 2px 4px;width:34px}.rvShB{width:30px;height:30px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--accent);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.rvShB.aguarda{opacity:.4}.rvShB.pronto{background:var(--accent);border-color:var(--accent);color:#fff}
   .rvFnT td,.rvFnT th{white-space:nowrap;font-size:12.5px;padding-left:6px;padding-right:6px}.rvFnT td:not(:first-child),.rvFnT th:not(:first-child){text-align:right}
   .ffTabs{display:flex;gap:6px;margin:2px 0 12px}.ffTabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:8px 6px;font-size:13px;cursor:pointer}.ffTabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   .rvBlk{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
@@ -4139,11 +4140,22 @@ async function rvPrepFile(r,nome){const {data,error}=await sb.storage.from('comp
   const bytes=await rvPagina(await data.arrayBuffer(),r.doc_pagina||1);return new File([bytes],rvNomeF(r,nome),{type:'application/pdf'});}
 async function rvPartilhar(){if(!rvShareP)return;const b=$('rvShare');let file;
   try{if(b){b.disabled=true;b.textContent='A preparar…';}file=await rvShareP;}catch(e){toast('Erro: '+(e.message||e));if(b){b.disabled=false;b.textContent='Partilhar';}return;}
-  if(b){b.disabled=false;b.textContent='Partilhar';}
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name.replace(/\.pdf$/,'')});return;}}
-  catch(e){if(e&&e.name==='AbortError')return;}
+  if(b){b.disabled=false;b.textContent='Partilhar';}await rvEnviar(file,b);}
+// envia pela partilha do sistema; se o browser exigir novo toque, o botão fica pronto para enviar logo
+const rvFiles={};
+async function rvEnviar(file,b,id){
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:file.name.replace(/\.pdf$/,'')});if(id)delete rvFiles[id];return;}
+    catch(e){if(e&&e.name==='AbortError')return;
+      if(e&&e.name==='NotAllowedError'){if(id)rvFiles[id]=file;if(b)b.classList.add('pronto');toast('Recibo pronto: toca outra vez para enviar');return;}}}
   const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('Descarreguei o recibo: envia-o por email ou WhatsApp');}
+async function rvPartilharId(id,b){
+  if(rvFiles[id]){const f=rvFiles[id];if(b)b.classList.remove('pronto');return rvEnviar(f,b,id);}
+  const r=(rvRows||[]).find(x=>x.id===id);if(!r||!r.doc_path)return;const f=(fnCache||[]).find(x=>x.id===r.funcionario_id);
+  if(b){b.disabled=true;b.classList.add('aguarda');}
+  let file;try{file=await rvPrepFile(r,f&&f.nome);}catch(e){toast('Erro: '+(e.message||e));return;}finally{if(b){b.disabled=false;b.classList.remove('aguarda');}}
+  await rvEnviar(file,b,id);}
 async function rvAbrir(path,pag){const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(path,120);if(error){toast('Erro: '+error.message);return;}window.open(data.signedUrl+'#page='+pag,'_blank');}
 async function rvApagar(id){if(!confirm('Apagar este recibo da app? (o PDF original fica na contabilidade)'))return;
   const {error}=await sb.from('caixa_recibos_venc').delete().eq('id',id);if(error){toast(error.message);return;}closeSheet();toast('Apagado');renderMod();}
@@ -4159,7 +4171,7 @@ async function rvFnLista(fid){const L=$('rvFnList');if(!L)return;
     const fimTxt=D.fim_contrato?fmtD(D.fim_contrato)+(D.fim_contrato<hj?' · já passou':''):null;
     const fimAviso=D.fim_contrato&&D.fim_contrato>=hj&&(new Date(D.fim_contrato)-new Date(hj))/864e5<=60;
     const anos=[...new Set(R.map(r=>r.ano))];
-    const linha=r=>`<tr style="cursor:pointer" onclick="rvVer(${r.id})"><td>${MES_ABBR[r.mes-1]}${r.tipo!=='Mensal'?' <small>'+escH(r.tipo)+'</small>':''}</td><td class="pv">${n2(r.total_abonos)}</td><td class="pv">${n2(r.liquido)}</td><td class="pv">${n2(r.custo_total)}</td></tr>`;
+    const linha=r=>`<tr style="cursor:pointer" onclick="rvVer(${r.id})"><td>${MES_ABBR[r.mes-1]}${r.tipo!=='Mensal'?' <small>'+escH(r.tipo)+'</small>':''}</td><td class="pv">${n2(r.total_abonos)}</td><td class="pv">${n2(r.liquido)}</td><td class="pv">${n2(r.custo_total)}</td><td class="rvSh nb">${r.doc_path?`<button type="button" class="rvShB" id="rvSh${r.id}" title="Partilhar o recibo" aria-label="Partilhar o recibo" onclick="event.stopPropagation();rvPartilharId(${r.id},this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>`:''}</td></tr>`;
     const tot=(rs,k)=>rs.reduce((a,r)=>a+(+r[k]||0),0), n2=v=>v==null?'—':Number(v).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
     L.innerHTML=`<div style="font-size:12.5px;color:var(--muted)">Dados do recibo de <b>${MES_ABBR[u.mes-1]} ${u.ano}</b>. Atualizam-se sozinhos a cada recibo novo.</div>
       <div class="finKpi">${kv('Categoria',escH(u.categoria||''))}${kv('Profissão',escH(D.profissao||''))}${kv('Retribuição mensal',u.retrib_mensal!=null?fmt(u.retrib_mensal):null,'pv')}${kv('Valor por hora',D.valor_hora!=null?fmt(D.valor_hora):null,'pv')}
@@ -4167,9 +4179,9 @@ async function rvFnLista(fid){const L=$('rvFnList');if(!L)return;
         ${kv('Seguro de acidentes de trabalho',escH([D.seguradora,D.apolice?'apólice '+D.apolice:''].filter(Boolean).join(' · ')))}${kv('Fim de contrato',fimTxt)}${kv('N.º na contabilidade',escH(D.num_func||''))}</div>
       ${fimAviso?`<div class="warnBox" style="margin-top:8px">O contrato termina a <b>${fmtD(D.fim_contrato)}</b>: decidir renovação.</div>`:''}
       ${D.baixa?`<div class="warnBox" style="margin-top:8px">No recibo de ${MES_ABBR[u.mes-1]}: ${escH(D.baixa)}.</div>`:''}
-      ${anos.map(a=>{const rs=R.filter(r=>r.ano===a);return `<div class="tw rvFnT" style="margin-top:12px"><table><tr><th>${a} · €</th><th>Ilíquido</th><th>Líquido</th><th>Custo</th></tr>${rs.map(linha).join('')}
-        <tr class="tot"><td>Total</td><td class="pv">${n2(tot(rs,'total_abonos'))}</td><td class="pv">${n2(tot(rs,'liquido'))}</td><td class="pv">${n2(tot(rs,'custo_total'))}</td></tr></table></div>`;}).join('')}
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">Toca num mês para ver o recibo completo e abrir o PDF.</div>${juntar}`;
+      ${anos.map(a=>{const rs=R.filter(r=>r.ano===a);return `<div class="tw rvFnT" style="margin-top:12px"><table><tr><th>${a} · €</th><th>Ilíquido</th><th>Líquido</th><th>Custo</th><th></th></tr>${rs.map(linha).join('')}
+        <tr class="tot"><td>Total</td><td class="pv">${n2(tot(rs,'total_abonos'))}</td><td class="pv">${n2(tot(rs,'liquido'))}</td><td class="pv">${n2(tot(rs,'custo_total'))}</td><td></td></tr></table></div>`;}).join('')}
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Toca num mês para ver o recibo completo; o botão ao lado partilha o PDF desse mês.</div>${juntar}`;
   }catch(e){L.innerHTML=noTable(e)?'<span style="color:var(--muted)">Falta correr recibos_vencimento.sql no Supabase.</span>':/dados/.test(String(e.message||e))?'<span style="color:var(--muted)">Falta correr recibos_vencimento_v2.sql no Supabase.</span>':`<span style="color:var(--danger)">${escH(e.message||e)}</span>`;}
 }
 
