@@ -4055,7 +4055,7 @@ function rvForm(ex){
     return `<div class="rvBlk" id="rvB${i}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${escH(r.nome||'?')}</b><span style="color:var(--muted);font-size:12.5px">${r.mes?MES_ABBR[r.mes-1]+' '+r.ano:'mês?'} · pág. ${r.pagina}</span></div>
       <div class="grid2"><div><label class="fld">Funcionário na app</label><select class="fld-in" id="rvF${i}">${fOpt(fid)}</select></div>
         <div><label class="fld">Mês</label><input class="fld-in" type="month" id="rvM${i}" value="${r.ano&&r.mes?r.ano+'-'+String(r.mes).padStart(2,'0'):''}"></div></div>
-      ${!r.fn?'<div class="warnBox">Não encontrei este nome nos funcionários: escolhe acima.</div>':''}
+      ${!r.fn?`<div class="warnBox" id="rvW${i}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Não encontrei este nome nos funcionários: escolhe acima ou cria-o.</span><button class="btn sec" style="margin:0;padding:6px 12px" onclick="rvNovoFn(${i})">Criar funcionário</button></div>`:''}
       ${fid&&ex[fid+'|'+r.ano+'|'+r.mes+'|'+r.tipo]?'<div class="warnBox">Já existe o recibo deste mês: vai ser substituído.</div>':''}
       ${r.avisos.map(a=>`<div class="warnBox">${escH(a)}</div>`).join('')}
       <div class="grid2 rvG">${RV_CAMPOS.map(([k,l])=>`<div><label class="fld">${l}</label><input class="fld-in pv" inputmode="decimal" id="rv_${k}_${i}" value="${r[k]!=null?String(r[k]).replace('.',','):''}"${['tsu_empresa','custo_total'].includes(k)?' style="background:var(--bg)"':''} oninput="rvRecalc(${i})"></div>`).join('')}</div>
@@ -4065,6 +4065,34 @@ function rvForm(ex){
     ${rvLidos.map(blk).join('')}
     <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" id="rvGo" onclick="rvGravar()">Gravar ${rvLidos.length} recibo${rvLidos.length>1?'s':''}</button></div>`);
 }
+// criar o funcionário a partir do recibo (só uma vez por nome; liga todos os recibos desse nome)
+let rvCriando=false;
+async function rvNovoFn(i){if(rvCriando)return;const r=rvLidos[i];
+  const nome=(prompt('Criar este funcionário na app?\n\nConfirma ou corrige o nome:',r.nome||'')||'').replace(/\s+/g,' ').trim();if(!nome)return;
+  const mesmo=x=>(r.nif&&x.nif===r.nif)||(r.niss&&x.niss===r.niss)||normTxt(x.nome)===normTxt(r.nome);
+  rvCriando=true;try{
+    let f=(fnCache||[]).find(x=>normTxt(x.nome)===normTxt(nome));
+    if(!f){const row={owner_id:UID,nome,ativo:true,dias_ferias:22};
+      [['nif',r.nif],['niss',r.niss],['data_admissao',r.data_admissao],['funcao',r.categoria]].forEach(([k,v])=>{if(v)row[k]=v;});
+      const {data,error}=await sb.from('caixa_funcionarios').insert(row).select().single();if(error)throw error;f=data;
+      await fnLoad(true);f=fnCache.find(x=>x.id===f.id)||f;toast(`${nome} criado ✓`);}
+    rvLidos.forEach((x,j)=>{const sel=$('rvF'+j);if(!sel)return;
+      if(![...sel.options].some(o=>+o.value===f.id)){const o=document.createElement('option');o.value=f.id;o.textContent=f.nome;sel.appendChild(o);}
+      if(j===i||(!x.fn&&mesmo(x))){x.fn=f;sel.value=f.id;const w=$('rvW'+j);if(w)w.remove();}});
+  }catch(e){toast('Erro: '+(e.message||e));}finally{rvCriando=false;}
+}
+// partir o PDF da contabilidade: cada recibo fica com a sua página (só o original, sem o duplicado)
+let rvPdfLibP=null;
+function rvPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  return rvPdfLibP||(rvPdfLibP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+    sc.onload=()=>window.PDFLib?ok(window.PDFLib):ko(new Error('pdf-lib'));sc.onerror=()=>{rvPdfLibP=null;ko(new Error('Não consegui carregar o pdf-lib'));};document.head.appendChild(sc);}));}
+async function rvPagina(buf,pag){const {PDFDocument}=await rvPdfLib();
+  const src=await PDFDocument.load(buf,{ignoreEncryption:true});if(src.getPageCount()===1&&pag===1&&!rvLargo(src.getPage(0)))return new Uint8Array(buf);
+  const out=await PDFDocument.create();const [pg]=await out.copyPages(src,[Math.min(Math.max(pag,1),src.getPageCount())-1]);
+  if(rvLargo(pg)){const b=pg.getMediaBox();pg.setMediaBox(b.x,b.y,b.width/2,b.height);pg.setCropBox(b.x,b.y,b.width/2,b.height);}
+  out.addPage(pg);return await out.save();}
+function rvLargo(pg){const b=pg.getMediaBox();return b.width>b.height*1.2;}
+const rvNomeF=(r,nome)=>`Recibo ${MES_ABBR[r.mes-1]} ${r.ano}${r.tipo&&r.tipo!=='Mensal'?' '+r.tipo:''} - ${nome||''}`.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
 function rvRecalc(i){const g=k=>rvNum($(`rv_${k}_${i}`).value)??(parseFloat(String($(`rv_${k}_${i}`).value).replace(',','.'))||0);
   const R=rvCalc({tsu_trab:g('tsu_trab'),total_abonos:g('total_abonos')});['tsu_empresa','custo_total'].forEach(k=>$(`rv_${k}_${i}`).value=String(R[k]).replace('.',','));}
 async function rvGravar(){
@@ -4076,8 +4104,15 @@ async function rvGravar(){
     rows.push({row,file:r.file});
     const c=$('rvC'+i);if(c&&c.checked&&r.fn&&r.fn.id===fid){const u={};[['nif',r.nif],['niss',r.niss],['data_admissao',r.data_admissao],['funcao',r.categoria]].forEach(([k,v])=>{if(v&&!r.fn[k])u[k]=v;});if(Object.keys(u).length)fichas.push([fid,u]);}}
   $('rvGo').disabled=true;$('rvGo').textContent='A gravar…';
-  try{const paths=new Map();
-    for(const {row,file} of rows){if(!paths.has(file)){const safe=file.name.replace(/[^\w.\-]+/g,'_'),path=`${UID}/recibos/${row.ano}-${String(row.mes).padStart(2,'0')}/${crypto.randomUUID()}_${safe}`;
+  try{const paths=new Map(), bufs=new Map();let partir=true;try{await rvPdfLib();}catch(e){partir=false;}
+    for(const {row,file} of rows){const dir=`${UID}/recibos/${row.ano}-${String(row.mes).padStart(2,'0')}/${crypto.randomUUID()}_`;
+      if(partir){try{if(!bufs.has(file))bufs.set(file,await file.arrayBuffer());
+          const bytes=await rvPagina(bufs.get(file).slice(0),row.doc_pagina||1), f=(fnCache||[]).find(x=>x.id===row.funcionario_id);
+          const path=dir+rvNomeF(row,f&&f.nome).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_');
+          const up=await sb.storage.from('comprovativos').upload(path,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});if(up.error)throw up.error;
+          row.doc_path=path;row.doc_pagina=1;continue;}catch(e){if(e&&e.statusCode)throw e;console.warn('partir recibo',e);}}
+      // sem pdf-lib: guarda o PDF inteiro uma vez e aponta para a página
+      if(!paths.has(file)){const path=dir+file.name.replace(/[^\w.\-]+/g,'_');
         const up=await sb.storage.from('comprovativos').upload(path,file,{contentType:'application/pdf',upsert:false});if(up.error)throw up.error;paths.set(file,path);}
       row.doc_path=paths.get(file);}
     const {error}=await sb.from('caixa_recibos_venc').upsert(rows.map(x=>x.row),{onConflict:'owner_id,funcionario_id,ano,mes,tipo'});if(error)throw error;
@@ -4093,8 +4128,19 @@ async function rvVer(id){
   openSheet(`<h3>${escH(f?f.nome:'Recibo')}</h3><div style="color:var(--muted);font-size:13px;margin-top:-6px">Recibo de vencimento · ${MES_ABBR[r.mes-1]} ${r.ano}${r.tipo!=='Mensal'?' · '+escH(r.tipo):''}${r.categoria?' · '+escH(r.categoria):''}</div>
     <div class="tw" style="margin-top:10px"><table>${RV_CAMPOS.filter(([k])=>r[k]!=null&&(+r[k]||['liquido','total_abonos'].includes(k))).map(([k,l])=>`<tr${['total_abonos','liquido','custo_total'].includes(k)?' class="tot"':''}><td>${l}</td><td style="text-align:right" class="pv">${fmt(r[k])}</td></tr>`).join('')}</table></div>
     ${(r.linhas||[]).length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Linhas do recibo</summary><div class="tw"><table><tr><th>Cód.</th><th>Descrição</th><th>Abonos</th><th>Descontos</th></tr>${r.linhas.map(l=>`<tr><td>${l.cod}</td><td>${escH(l.desc)}</td><td>${l.abono!=null?fmt(l.abono):''}</td><td>${l.desconto!=null?fmt(l.desconto):''}</td></tr>`).join('')}</table></div></details>`:''}
-    <div class="btns"><button class="btn danger" onclick="rvApagar(${r.id})">Apagar</button>${r.doc_path?`<button class="btn sec" onclick="rvAbrir('${escH(r.doc_path)}',${r.doc_pagina||1})">Abrir PDF</button>`:''}<button class="btn" onclick="closeSheet()">Fechar</button></div>`);
+    <div class="btns"><button class="btn danger" onclick="rvApagar(${r.id})">Apagar</button>${r.doc_path?`<button class="btn sec" onclick="rvAbrir('${escH(r.doc_path)}',${r.doc_pagina||1})">Abrir PDF</button><button class="btn sec" id="rvShare" onclick="rvPartilhar()">Partilhar</button>`:''}<button class="btn" onclick="closeSheet()">Fechar</button></div>`);
+  rvShareP=r.doc_path?rvPrepFile(r,f&&f.nome):null;if(rvShareP)rvShareP.catch(()=>{});
 }
+let rvShareP=null;
+async function rvPrepFile(r,nome){const {data,error}=await sb.storage.from('comprovativos').download(r.doc_path);if(error)throw error;
+  const bytes=await rvPagina(await data.arrayBuffer(),r.doc_pagina||1);return new File([bytes],rvNomeF(r,nome),{type:'application/pdf'});}
+async function rvPartilhar(){if(!rvShareP)return;const b=$('rvShare');let file;
+  try{if(b){b.disabled=true;b.textContent='A preparar…';}file=await rvShareP;}catch(e){toast('Erro: '+(e.message||e));if(b){b.disabled=false;b.textContent='Partilhar';}return;}
+  if(b){b.disabled=false;b.textContent='Partilhar';}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name.replace(/\.pdf$/,'')});return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast('Descarreguei o recibo: envia-o por email ou WhatsApp');}
 async function rvAbrir(path,pag){const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(path,120);if(error){toast('Erro: '+error.message);return;}window.open(data.signedUrl+'#page='+pag,'_blank');}
 async function rvApagar(id){if(!confirm('Apagar este recibo da app? (o PDF original fica na contabilidade)'))return;
   const {error}=await sb.from('caixa_recibos_venc').delete().eq('id',id);if(error){toast(error.message);return;}closeSheet();toast('Apagado');renderMod();}
