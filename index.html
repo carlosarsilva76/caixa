@@ -2747,6 +2747,24 @@ const BCAT=[
 ];
 const BC={};BCAT.forEach(([k,n,t])=>BC[k]={n,t});
 const catN=k=>k?(BC[k]?BC[k].n:k):'Por classificar';
+// categorias criadas por ti (tabela caixa_bancos_cat): juntam-se às de base
+let bkCatsOk=false, bkCatsSemTabela=false;
+async function bkLoadCats(force){if(bkCatsOk&&!force)return;
+  const {data,error}=await sb.from('caixa_bancos_cat').select('chave,nome,tipo').order('nome');
+  if(error){if(noTable(error)){bkCatsSemTabela=true;bkCatsOk=true;return;}throw error;}
+  (data||[]).forEach(c=>{if(!BC[c.chave]){BCAT.push([c.chave,c.nome,c.tipo,1]);BC[c.chave]={n:c.nome,t:c.tipo};}});bkCatsOk=true;}
+function bkCatChange(sel){if(sel.value==='__nova'){sel.value=sel.dataset.prev||'';$('beNovaCat').style.display='';$('beNcNome').focus();return;}
+  sel.dataset.prev=sel.value;$('beFnBox').style.display=sel.value==='salarios'?'':'none';}
+async function bkCriarCat(){const nome=$('beNcNome').value.replace(/\s+/g,' ').trim(), tipo=$('beNcTipo').value, E=$('beNcErr');E.textContent='';
+  if(!nome){E.textContent='Escreve o nome da categoria.';return;}
+  const ja=BCAT.find(c=>normTxt(c[1])===normTxt(nome));
+  if(!ja){if(bkCatsSemTabela){E.innerHTML='Falta correr <b>categorias_bancos.sql</b> no Supabase.';return;}
+    let chave='u_'+normTxt(nome).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);if(BC[chave])chave+='_'+Date.now().toString(36);
+    const {error}=await sb.from('caixa_bancos_cat').insert({owner_id:UID,chave,nome,tipo});
+    if(error){E.innerHTML=noTable(error)?'Falta correr <b>categorias_bancos.sql</b> no Supabase.':`<span style="color:var(--danger)">${escH(error.message)}</span>`;return;}
+    BCAT.push([chave,nome,tipo,1]);BC[chave]={n:nome,t:tipo};toast(`Categoria «${nome}» criada ✓`);}
+  const k=ja?ja[0]:BCAT[BCAT.length-1][0], sel=$('beCat');sel.innerHTML=catOptions(k);sel.value=k;sel.dataset.prev=k;
+  $('beNovaCat').style.display='none';$('beNcNome').value='';$('beFnBox').style.display=k==='salarios'?'':'none';}
 // regras de base (as tuas regras têm sempre prioridade). s:1 = só entradas, s:-1 = só saídas
 const BK_DEF=[
   {t:'00859069 POS VENDAS',c:'tpa',e:'TPA Paredes',cl:'Paredes'},{t:'00859072 POS VENDAS',c:'tpa',e:'TPA Póvoa',cl:'Póvoa de Lanhoso'},{t:'POS VENDAS',c:'tpa',e:'TPA'},
@@ -2771,7 +2789,7 @@ function bkEnt(desc){
 }
 function bkSuggest(desc){return normTxt(bkEnt(desc)).split(' ').slice(0,4).join(' ');}
 let bkRegrasCache=null, fnCache=null;
-async function bkLoadRegras(force){if(!bkRegrasCache||force){const {data,error}=await sb.from('caixa_bancos_regras').select('*');if(error)throw error;bkRegrasCache=(data||[]).sort((a,b)=>b.texto.length-a.texto.length);}return bkRegrasCache;}
+async function bkLoadRegras(force){await bkLoadCats().catch(()=>{});if(!bkRegrasCache||force){const {data,error}=await sb.from('caixa_bancos_regras').select('*');if(error)throw error;bkRegrasCache=(data||[]).sort((a,b)=>b.texto.length-a.texto.length);}return bkRegrasCache;}
 async function fnLoad(force){if(!fnCache||force){const {data,error}=await sb.from('caixa_funcionarios').select('*').order('nome');if(error)throw error;fnCache=data||[];}return fnCache;}
 function bkClassify(desc,valor){
   const d=normTxt(desc);
@@ -2933,7 +2951,7 @@ async function bkSave(){
 }
 /* --- dados por ano --- */
 let bkCache={}, bkMes='', bkAno=new Date().getFullYear(), bkScope='geral', bkF={banco:'',tipo:'',so:false,q:''};
-async function bkRows(ano){if(!bkCache[ano])bkCache[ano]=await fetchRange('caixa_bancos_mov','*','data',ano+'-01-01',ano+'-12-31');return bkCache[ano];}
+async function bkRows(ano){await bkLoadCats().catch(()=>{});if(!bkCache[ano])bkCache[ano]=await fetchRange('caixa_bancos_mov','*','data',ano+'-01-01',ano+'-12-31');return bkCache[ano];}
 function bkScopeSeg(fn){return `<div class="scopeSeg" style="margin-top:0">${clinics.map(c=>`<button class="${bkScope===c.id?'on':''}" onclick="bkScope='${c.id}';${fn}()">${escH(c.nome)}</button>`).join('')}<button class="${bkScope==='geral'?'on':''}" onclick="bkScope='geral';${fn}()">Geral</button></div>`;}
 function yearSel(cur,fn){const y=new Date().getFullYear();return `<select onchange="${fn}(+this.value)" class="fld-in" style="width:auto;padding:6px 9px">${[y-2,y-1,y,y+1].map(a=>`<option${a===cur?' selected':''}>${a}</option>`).join('')}</select>`;}
 // receitas efetivas (as mesmas contas do separador Registos diários): numerário + MB + TB das folhas e recebimentos, + cheques-dentista recebidos
@@ -3030,14 +3048,18 @@ function bkAtalhoDatas(v){const h=new Date(),y=h.getFullYear(),ym=(a,m)=>isoD(ne
   else if(v==='a0'){de=y+'-01-01';ate=y+'-12-31';}
   else if(v==='a1'){de=(y-1)+'-01-01';ate=(y-1)+'-12-31';}
   return {de,ate};}
-function catOptions(sel){const g={d:'Despesas',r:'Entradas (já contadas na caixa)',n:'Outros'};return `<option value="">— por classificar —</option>`+Object.entries(g).map(([t,l])=>`<optgroup label="${l}">${BCAT.filter(c=>c[2]===t).map(([k,n])=>`<option value="${k}"${sel===k?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('');}
+function catOptions(sel){const g={d:'Despesas',r:'Entradas (já contadas na caixa)',n:'Outros'};return `<option value="">— por classificar —</option>`+Object.entries(g).map(([t,l])=>`<optgroup label="${l}">${BCAT.filter(c=>c[2]===t).map(([k,n])=>`<option value="${k}"${sel===k?' selected':''}>${escH(n)}</option>`).join('')}</optgroup>`).join('')+'<option value="__nova">＋ Nova categoria…</option>';}
 function clinSel(id,sel,vazio){return `<select class="fld-in" id="${id}"><option value="">${vazio||'Comum às duas'}</option>${clinics.map(c=>`<option value="${c.id}"${sel===c.id?' selected':''}>${escH(c.nome)}</option>`).join('')}</select>`;}
 function bkFind(id){for(const a in bkCache){if(Array.isArray(bkCache[a])){const m=bkCache[a].find(x=>x.id===id);if(m)return m;}}return null;}
 function bkEdit(id){
   const m=bkFind(id);if(!m)return;
   const ents=[...new Set(Object.values(bkCache).filter(Array.isArray).flat().map(x=>x.entidade).filter(Boolean))].sort();
   openSheet(`<h3>${escH(m.entidade||'Movimento')}</h3><div class="sub">${dm(m.data)}/${m.data.slice(0,4)} · ${m.banco} · <b class="pv">${fmt(m.valor)}</b><br>${escH(m.descricao)}</div>
-    <label class="fld">Categoria</label><select class="fld-in" id="beCat" onchange="$('beFnBox').style.display=this.value==='salarios'?'':'none'">${catOptions(m.categoria)}</select>
+    <label class="fld">Categoria</label><select class="fld-in" id="beCat" data-prev="${escH(m.categoria||'')}" onchange="bkCatChange(this)">${catOptions(m.categoria)}</select>
+    <div id="beNovaCat" class="warnBox" style="display:none;margin-top:8px"><div style="font-weight:600;margin-bottom:6px">Nova categoria</div>
+      <input class="fld-in" id="beNcNome" placeholder="Nome (ex.: Formação)" style="margin:0 0 6px">
+      <div style="display:flex;gap:8px;align-items:center"><select class="fld-in" id="beNcTipo" style="margin:0;flex:1"><option value="d">Despesa</option><option value="r">Entrada</option><option value="n">Outros (não conta)</option></select>
+      <button type="button" class="btn sec" style="margin:0;width:auto;padding:8px 12px" onclick="$('beNovaCat').style.display='none'">Cancelar</button><button type="button" class="btn" style="margin:0;width:auto;padding:8px 14px" onclick="bkCriarCat()">Criar</button></div><div id="beNcErr" style="font-size:12.5px;margin-top:6px"></div></div>
     <div id="beFnBox" style="${m.categoria==='salarios'?'':'display:none'}"><label class="fld">Funcionário</label><select class="fld-in" id="beFn"><option value="">—</option>${(fnCache||[]).map(f=>`<option value="${f.id}"${m.funcionario_id===f.id?' selected':''}>${escH(f.nome)}</option>`).join('')}</select></div>
     <label class="fld">Fornecedor / entidade</label><input class="fld-in" id="beEnt" list="beEnts" value="${escH(m.entidade||'')}"><datalist id="beEnts">${ents.map(e=>`<option value="${escH(e)}">`).join('')}</datalist>
     <label class="fld">Clínica</label>${clinSel('beCl',m.clinica_id||'')}
