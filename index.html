@@ -139,6 +139,7 @@
   .eyeBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
   .eyeBtn svg{width:19px;height:19px}.eyeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .eyeBtn.sm{width:32px;height:32px}.eyeBtn.sm svg{width:16px;height:16px}
+  .kpi.kpiOn{outline:2px solid var(--accent);outline-offset:-2px}
   .bkAt{display:flex;gap:6px;flex-wrap:wrap;width:100%}.bkAt button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}.bkAt button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   .bkRange{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bkRange label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}.bkRange input[type=date]{width:auto}
   .rfBtn.on{background:var(--surface);color:var(--accent);border-color:var(--line)}.rfBtn.gira svg{animation:rfGira .8s linear infinite}@keyframes rfGira{to{transform:rotate(360deg)}}
@@ -2690,6 +2691,7 @@ async function loadHubStats(){
     if(error)throw error;
     const {data:u}=await sb.from('caixa_bancos_mov').select('data,banco').order('data',{ascending:false}).limit(1);
     $('hsBnk').textContent=count?`${count} por classificar`:(u&&u[0]?'até '+dm(u[0].data):'sem extratos');
+    $('hsBnk').onclick=count?(ev=>{ev.stopPropagation();bkVerPorClassificar();}):null;$('hsBnk').style.cursor=count?'pointer':'';
     if(u&&u[0])lines.push(['#1d8a6a',`<b>Bancos</b> <span>· último movimento a ${dm(u[0].data)}${count?` · ${count} por classificar`:''}</span>`]);
   }catch(e){$('hsBnk').textContent=noTable(e)?'por ativar':'';}
   try{
@@ -2997,7 +2999,7 @@ async function bkBalanco(){
   $('modBody').innerHTML=`<div class="card wide"><div class="bkFilters">${bkScopeSeg('renderMod')}${yearSel(bkAno,'setBkAno')}
       <input type="month" value="${bkMes}" onchange="if(this.value){bkMes=this.value;if(+this.value.slice(0,4)!==bkAno){bkAno=+this.value.slice(0,4);}renderMod();}"></div>
     <div class="clinic-name" style="margin-top:14px">${mesNome}</div>
-    <div class="kpis" style="margin-top:8px">${kp('Receita efetiva',rec[mi]+out[mi],'caixa + cheques-dentista'+(out[mi]?' + outras':''))}${kp('Despesas (bancos)',desp[mi],pc[mi]?`<span style="color:var(--warn)">${fmt(pc[mi])} por classificar</span>`:'pagas no mês')}
+    <div class="kpis" style="margin-top:8px">${kp('Receita efetiva',rec[mi]+out[mi],'caixa + cheques-dentista'+(out[mi]?' + outras':''))}${kp('Despesas (bancos)',desp[mi],pc[mi]?`<span style="color:var(--warn);cursor:pointer;text-decoration:underline" onclick="event.stopPropagation();bkF.de=bkMes+'-01';bkF.ate=bkFimMes(bkMes);bkF.mesRef=bkMes;bkF.so=true;setMTab('Movimentos')">${fmt(pc[mi])} por classificar</span>`:'pagas no mês')}
       ${kp('Resultado',res,mg==null?'':Math.round(mg)+'% da receita',res>=0?'up':'down')}${kp('Acumulado '+bkAno,ytdRec-ytdDes,'jan a '+MES_ABBR[mi].toLowerCase(),ytdRec-ytdDes>=0?'up':'down')}</div>
     ${rows.length?'':'<div class="warnBox">Ainda não há extratos de '+bkAno+'. Vai a <b>Importar</b>.</div>'}
     ${bkScope!=='geral'?'<div class="note" style="font-size:12px;color:var(--muted);margin-top:8px">As despesas comuns (sem clínica) são divididas pela receita de cada clínica nesse mês.</div>':''}</div>
@@ -3032,13 +3034,19 @@ async function bkMovimentos(){
       <select onchange="bkF.tipo=this.value;renderMod()"><option value="">Entradas e saídas</option><option value="s"${bkF.tipo==='s'?' selected':''}>Só saídas</option><option value="e"${bkF.tipo==='e'?' selected':''}>Só entradas</option></select>
       <label class="chk" style="margin:0"><input type="checkbox" ${bkF.so?'checked':''} onchange="bkF.so=this.checked;renderMod()">Por classificar (${pc})</label>
       <input type="search" placeholder="Procurar…" value="${escH(bkF.q)}" onchange="bkF.q=this.value;renderMod()" style="flex:1;min-width:120px"></div>
-    <div class="kpis" style="margin-top:12px"><div class="kpi"><div class="k">Entradas</div><div class="v">${fmt(ent)}</div></div><div class="kpi"><div class="k">Saídas</div><div class="v">${fmt(-sai)}</div></div><div class="kpi"><div class="k">Por classificar</div><div class="v" style="color:${pc?'var(--warn)':'var(--gain)'}">${pc}</div></div></div>
+    <div class="kpis" style="margin-top:12px"><div class="kpi"><div class="k">Entradas</div><div class="v">${fmt(ent)}</div></div><div class="kpi"><div class="k">Saídas</div><div class="v">${fmt(-sai)}</div></div><div class="kpi${bkF.so?' kpiOn':''}" style="cursor:pointer" onclick="bkF.so=!bkF.so;renderMod()" title="Mostrar só os por classificar"><div class="k">Por classificar${bkF.so?' ✓':''}</div><div class="v" style="color:${pc?'var(--warn)':'var(--gain)'}">${pc}</div></div></div>
     ${pc?`<button class="btn sec" style="width:auto;padding:8px 14px;font-size:13px;margin-top:10px" onclick="bkReaplicar()">Aplicar regras aos por classificar</button>`:''}
     <div style="margin-top:12px">${rows.map(m=>{const c=m.categoria;const f=m.funcionario_id&&(fnCache||[]).find(x=>x.id===m.funcionario_id);
       return `<div class="bkRow" onclick="bkEdit(${m.id})"><div class="d">${dm(m.data)}<br><span style="font-size:10px">${m.banco}</span></div>
         <div class="m"><div class="t">${escH(m.entidade||m.descricao)}</div><div class="s">${c?`<span class="tag ok">${escH(catN(c))}</span>`:'<span class="tag warn">por classificar</span>'}${m.clinica_id?`<span class="tag">${escH(clinicById[m.clinica_id]||'')}</span>`:''}${f?`<span class="tag">${escH(f.nome.split(' ')[0])}</span>`:''}${escH(m.descricao)}</div></div>
         <div class="v ${m.valor<0?'neg':'pos'}">${m.valor>0?'+':''}${fmt(m.valor)}</div></div>`;}).join('')||'<div class="empty">Sem movimentos'+(all.length?' com estes filtros':' entre estas datas')+'.</div>'}</div></div>`;
 }
+async function bkVerPorClassificar(){
+  try{const q=a=>sb.from('caixa_bancos_mov').select('data').is('categoria',null).order('data',{ascending:a}).limit(1);
+    const [{data:p},{data:u}]=await Promise.all([q(true),q(false)]);
+    if(p&&p[0]&&u&&u[0]){bkMes=u[0].data.slice(0,7);bkF.de=p[0].data;bkF.ate=u[0].data;bkF.mesRef=bkMes;}
+  }catch(e){}
+  bkF.so=true;bkF.q='';openMod('bancos','Movimentos');}
 function bkFimMes(ym){return isoD(new Date(+ym.slice(0,4),+ym.slice(5,7),0));}
 function bkAtalho(v){const r=bkAtalhoDatas(v);if(!r.de)return;bkF.de=r.de;bkF.ate=r.ate;renderMod();}
 function bkAtalhoDatas(v){const h=new Date(),y=h.getFullYear(),ym=(a,m)=>isoD(new Date(a,m,1)).slice(0,7);let de,ate;
