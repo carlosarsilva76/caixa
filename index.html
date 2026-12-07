@@ -4262,7 +4262,7 @@ async function rvPartilharSel(b){
       if(e&&e.name==='NotAllowedError'&&!segunda){rvSelFiles=files;b.classList.add('pronto');b.textContent='Enviar agora';toast('Recibos prontos: toca outra vez para enviar');return;}}}
   rvSelFiles=null;b.classList.remove('pronto');b.textContent=`Partilhar ${files.length}`;await rvDescarregar(files);}
 let rvFnFid=null;
-// envio por email: a app regista o pedido; o Mac envia (app Mail) com os PDFs em anexo
+// envio por email: a app regista o pedido; o PC da clínica envia (Gmail) com os PDFs em anexo; o Mac é reserva
 let rvEmIds=[];
 function rvEmailUm(id){rvEmailAbrir([id]);}
 function rvEmailAbrir(escolha){const ids=escolha||rvSelIds();rvEmIds=ids;if(!ids.length)return;const box=$('rvEmBox');if(!box)return;
@@ -4278,7 +4278,7 @@ function rvEmailAbrir(escolha){const ids=escolha||rvSelIds();rvEmIds=ids;if(!ids
     ${f.email?'':'<div style="font-size:12px;color:var(--muted)">A ficha não tem email: escreve-o aqui (fica também guardado na ficha).</div>'}
     <label class="fld">Assunto</label><input class="fld-in" id="rvEmAss" value="${escH(ass)}">
     <label class="fld">Mensagem</label><textarea class="fld-in" id="rvEmTxt" rows="6" style="font:inherit;line-height:1.4">${escH(corpo)}</textarea>
-    <div style="font-size:12px;color:var(--muted)">Segue pelo Mac (app Mail), com a assinatura e o logo da Dentalsaúde e os PDFs em anexo, normalmente em menos de 2 minutos. Com o Mac desligado, sai quando ele voltar.</div>
+    <div style="font-size:12px;color:var(--muted)">Segue pelo Gmail da Dentalsaúde (enviado pelo PC da clínica; o Mac é reserva), com a assinatura e o logo e os PDFs em anexo, normalmente em menos de 2 minutos.</div>
     <div id="rvEmErr" style="font-size:12.5px;color:var(--danger);margin-top:6px"></div>
     <div class="btns"><button type="button" class="btn sec" onclick="$('rvEmBox').innerHTML=''">Cancelar</button><button type="button" class="btn" id="rvEmGo" onclick="rvEmailEnviar()">Enviar</button></div></div>`;
   box.scrollIntoView({behavior:'smooth',block:'nearest'});}
@@ -4289,12 +4289,12 @@ async function rvEmailEnviar(){const ids=rvEmIds,b=$('rvEmGo'),err=$('rvEmErr');
   try{const {error}=await sb.from('caixa_envios_email').insert({owner_id:UID,funcionario_id:rvFnFid,para,assunto:$('rvEmAss').value.trim()||'Recibos de vencimento',corpo:$('rvEmTxt').value,recibo_ids:ids});
     if(error)throw error;
     const f=(fnCache||[]).find(x=>x.id===rvFnFid);if(f&&!f.email){const {error:e2}=await sb.from('caixa_funcionarios').update({email:para}).eq('id',rvFnFid);if(!e2)f.email=para;}
-    $('rvEmBox').innerHTML='';rvSelModo(false);toast('Pedido registado: o Mac envia o email em breve');rvEmHist(rvFnFid);}
+    $('rvEmBox').innerHTML='';rvSelModo(false);toast('Pedido registado: o email sai em breve');rvEmHist(rvFnFid);}
   catch(e){b.disabled=false;b.textContent='Enviar';err.textContent=noTable(e)?'Falta correr envios_email.sql no Supabase.':(e.message||String(e));}}
 async function rvEmHist(fid){const H=$('rvEmHist');if(!H)return;
   try{const {data,error}=await sb.from('caixa_envios_email').select('id,para,estado,erro,criado_em,enviado_em,recibo_ids').eq('funcionario_id',fid).order('id',{ascending:false}).limit(4);if(error)throw error;
     if(!data||!data.length){H.innerHTML='';return;}
-    const est=e=>e.estado==='enviado'?`<span style="color:#2e7d32">enviado ✓${e.enviado_em?' '+new Date(e.enviado_em).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</span>`:e.estado==='erro'?`<span style="color:var(--danger)">erro: ${escH(e.erro||'')}</span>`:'<span style="color:var(--muted)">à espera do Mac…</span>';
+    const est=e=>e.estado==='enviado'?`<span style="color:#2e7d32">enviado ✓${e.enviado_em?' '+new Date(e.enviado_em).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</span>`:e.estado==='erro'?`<span style="color:var(--danger)">erro: ${escH(e.erro||'')}</span>`:'<span style="color:var(--muted)">à espera de envio…</span>';
     H.innerHTML=`<div style="font-size:12.5px;margin-top:10px"><b>Emails</b>${data.map(e=>`<div style="margin-top:3px">${new Date(e.criado_em).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})} · ${escH(e.para)} · ${(e.recibo_ids||[]).length} recibo${(e.recibo_ids||[]).length>1?'s':''} · ${est(e)}</div>`).join('')}</div>`;
     if(data.some(e=>e.estado==='pendente'||e.estado==='a_enviar')){clearTimeout(rvEmHist.t);rvEmHist.t=setTimeout(()=>{if($('rvEmHist'))rvEmHist(fid);},20000);}}
   catch(e){H.innerHTML='';}}
