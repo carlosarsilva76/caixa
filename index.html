@@ -4216,17 +4216,19 @@ async function rvPrepFile(r,nome){const {data,error}=await sb.storage.from('comp
 async function rvPartilhar(){if(!rvShareP)return;const b=$('rvShare');let file;
   try{if(b){b.disabled=true;b.textContent='A preparar…';}file=await rvShareP;}catch(e){toast('Erro: '+(e.message||e));if(b){b.disabled=false;b.textContent='Partilhar';}return;}
   if(b){b.disabled=false;b.textContent='Partilhar';}await rvEnviar(file,b);}
+// descarrega os PDFs (quando o browser não tem partilha, ex.: dentro de outra app)
+async function rvDescarregar(files){for(const file of files){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,400));}
+  toast(files.length>1?`Descarreguei ${files.length} recibos (pasta Transferências): envia-os por email ou WhatsApp`:'Descarreguei o recibo (pasta Transferências): envia-o por email ou WhatsApp');}
 // envia pela partilha do sistema; se o browser exigir novo toque, o botão fica pronto para enviar logo
 const rvFiles={};
-async function rvEnviar(file,b,id){
+async function rvEnviar(file,b,id,segunda){
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:file.name.replace(/\.pdf$/,'')});if(id)delete rvFiles[id];return;}
     catch(e){if(e&&e.name==='AbortError')return;
-      if(e&&e.name==='NotAllowedError'){if(id)rvFiles[id]=file;if(b)b.classList.add('pronto');toast('Recibo pronto: toca outra vez para enviar');return;}}}
-  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-  toast('Descarreguei o recibo: envia-o por email ou WhatsApp');}
+      if(e&&e.name==='NotAllowedError'&&!segunda){if(id)rvFiles[id]=file;if(b)b.classList.add('pronto');toast('Recibo pronto: toca outra vez para enviar');return;}}}
+  if(id)delete rvFiles[id];if(b)b.classList.remove('pronto');await rvDescarregar([file]);}
 async function rvPartilharId(id,b){
-  if(rvFiles[id]){const f=rvFiles[id];if(b)b.classList.remove('pronto');return rvEnviar(f,b,id);}
+  if(rvFiles[id]){const f=rvFiles[id];if(b)b.classList.remove('pronto');return rvEnviar(f,b,id,true);}
   const r=(rvRows||[]).find(x=>x.id===id);if(!r||!r.doc_path)return;const f=(fnCache||[]).find(x=>x.id===r.funcionario_id);
   if(b){b.disabled=true;b.classList.add('aguarda');}
   let file;try{file=await rvPrepFile(r,f&&f.nome);}catch(e){toast('Erro: '+(e.message||e));return;}finally{if(b){b.disabled=false;b.classList.remove('aguarda');}}
@@ -4247,7 +4249,7 @@ function rvSelConta(){const L=$('rvFnList');if(!L)return;const ids=rvSelIds();rv
   const n=$('rvSelN'),b=$('rvSelGo');if(n)n.textContent=ids.length?`${ids.length} selecionado${ids.length>1?'s':''}`:'Toca nos meses a partilhar';
   if(b){b.disabled=!ids.length;b.classList.remove('pronto');b.textContent=ids.length?`Partilhar ${ids.length}`:'Partilhar';}}
 async function rvPartilharSel(b){
-  let files=rvSelFiles;
+  let files=rvSelFiles;const segunda=!!files;
   if(!files){const ids=rvSelIds();if(!ids.length)return;const R=ids.map(id=>(rvRows||[]).find(x=>x.id===id)).filter(r=>r&&r.doc_path);
     b.disabled=true;const t0=b.textContent;b.textContent='A preparar…';
     try{files=[];for(const r of R){const f=(fnCache||[]).find(x=>x.id===r.funcionario_id);files.push(await rvPrepFile(r,f&&f.nome));}}
@@ -4256,9 +4258,8 @@ async function rvPartilharSel(b){
   if(navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files,title:files.length>1?`${files.length} recibos de vencimento`:files[0].name.replace(/\.pdf$/,'')});rvSelFiles=null;b.classList.remove('pronto');return;}
     catch(e){if(e&&e.name==='AbortError')return;
-      if(e&&e.name==='NotAllowedError'){rvSelFiles=files;b.classList.add('pronto');b.textContent='Enviar agora';toast('Recibos prontos: toca outra vez para enviar');return;}}}
-  for(const file of files){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,400));}
-  toast(`Descarreguei ${files.length} recibo${files.length>1?'s':''}: envia-os por email ou WhatsApp`);}
+      if(e&&e.name==='NotAllowedError'&&!segunda){rvSelFiles=files;b.classList.add('pronto');b.textContent='Enviar agora';toast('Recibos prontos: toca outra vez para enviar');return;}}}
+  rvSelFiles=null;b.classList.remove('pronto');b.textContent=`Partilhar ${files.length}`;await rvDescarregar(files);}
 async function rvFnLista(fid){const L=$('rvFnList');if(!L)return;L.classList.remove('rvSelOn');rvSelFiles=null;
   const juntar=`<label class="drop" style="margin-top:12px;padding:12px"><input type="file" accept="application/pdf" multiple onchange="rvJuntar(this)"><strong>Juntar recibos</strong> (PDF da contabilidade)</label>`;
   try{const {data,error}=await sb.from('caixa_recibos_venc').select('*').eq('funcionario_id',fid).order('ano',{ascending:false}).order('mes',{ascending:false});if(error)throw error;
