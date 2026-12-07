@@ -4121,15 +4121,20 @@ async function rvJuntar(inp){
   const ex={};try{const anos=[...new Set(rvLidos.map(r=>r.ano))];const {data}=await sb.from('caixa_recibos_venc').select('funcionario_id,ano,mes,tipo').in('ano',anos);(data||[]).forEach(r=>ex[r.funcionario_id+'|'+r.ano+'|'+r.mes+'|'+r.tipo]=1);}catch(e){}
   rvForm(ex);
 }
-function rvForm(ex){
+let rvEx={};
+function rvAvisoEx(i){const r=rvLidos[i],w=$('rvX'+i);if(!w)return;const fid=+$('rvF'+i).value,mv=$('rvM'+i).value;
+  w.innerHTML=fid&&mv&&rvEx[fid+'|'+(+mv.slice(0,4))+'|'+(+mv.slice(5,7))+'|'+r.tipo]?`<div class="warnBox">Já existe o recibo ${r.tipo==='Mensal'?'mensal':'de Subs. '+r.tipo} deste mês: vai ser substituído.</div>`:'';}
+function rvTipoCh(i,v){rvLidos[i].tipo=v;rvAvisoEx(i);}
+function rvForm(ex){rvEx=ex||{};
   const fOpt=sel=>`<option value="">— escolher —</option>`+(fnCache||[]).map(f=>`<option value="${f.id}"${sel===f.id?' selected':''}>${escH(f.nome)}</option>`).join('');
   const blk=(r,i)=>{const fid=r.fn&&r.fn.id;const fic=r.fn?[['nif','NIF',r.nif],['niss','NISS',r.niss],['data_admissao','data de admissão',r.data_admissao],['funcao','função',r.categoria]].filter(([k,,v])=>v&&!r.fn[k]):[];
     return `<div class="rvBlk" id="rvB${i}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${escH(r.nome||'?')}</b><span style="color:var(--muted);font-size:12.5px">${r.mes?MES_ABBR[r.mes-1]+' '+r.ano:'mês?'} · pág. ${r.pagina}</span></div>
-      <div class="grid2"><div><label class="fld">Funcionário na app</label><select class="fld-in" id="rvF${i}">${fOpt(fid)}</select></div>
-        <div><label class="fld">Mês</label><input class="fld-in" type="month" id="rvM${i}" value="${r.ano&&r.mes?r.ano+'-'+String(r.mes).padStart(2,'0'):''}"></div></div>
+      <div class="grid2"><div><label class="fld">Funcionário na app</label><select class="fld-in" id="rvF${i}" onchange="rvAvisoEx(${i})">${fOpt(fid)}</select></div>
+        <div><label class="fld">Mês</label><input class="fld-in" type="month" id="rvM${i}" value="${r.ano&&r.mes?r.ano+'-'+String(r.mes).padStart(2,'0'):''}" onchange="rvAvisoEx(${i})"></div>
+        <div><label class="fld">Tipo de recibo</label><select class="fld-in" id="rvT${i}" onchange="rvTipoCh(${i},this.value)">${[['Mensal','Mensal'],['Férias','Subsídio de férias'],['Natal','Subsídio de Natal']].map(([v,l])=>`<option value="${v}"${(r.tipo||'Mensal')===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
       ${!r.fn?`<div class="warnBox" id="rvW${i}"><div>Não encontrei este nome nos funcionários. Escolhe acima ou cria-o aqui (podes corrigir o nome):</div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><input class="fld-in" style="margin:0;flex:1" id="rvN${i}" value="${escH(r.nome||'')}"><button type="button" class="btn" style="margin:0;padding:8px 14px;white-space:nowrap;flex:0 0 auto;width:auto" id="rvNB${i}" onclick="rvNovoFn(${i})">Criar funcionário</button></div><div id="rvNE${i}" style="font-size:12.5px;margin-top:6px"></div></div>`:''}
-      ${fid&&ex[fid+'|'+r.ano+'|'+r.mes+'|'+r.tipo]?'<div class="warnBox">Já existe o recibo deste mês: vai ser substituído.</div>':''}
+      <div id="rvX${i}">${fid&&ex[fid+'|'+r.ano+'|'+r.mes+'|'+(r.tipo||'Mensal')]?`<div class="warnBox">Já existe o recibo ${(r.tipo||'Mensal')==='Mensal'?'mensal':'de Subs. '+r.tipo} deste mês: vai ser substituído.</div>`:''}</div>
       ${r.avisos.map(a=>`<div class="warnBox">${escH(a)}</div>`).join('')}
       <div class="grid2 rvG">${RV_CAMPOS.map(([k,l])=>`<div><label class="fld">${l}</label><input class="fld-in pv" inputmode="decimal" id="rv_${k}_${i}" value="${r[k]!=null?String(r[k]).replace('.',','):''}"${['tsu_empresa','custo_total'].includes(k)?' style="background:var(--bg)"':''} oninput="rvRecalc(${i})"></div>`).join('')}</div>
       ${fic.length?`<label class="chk"><input type="checkbox" id="rvC${i}" checked>Completar a ficha do funcionário com ${fic.map(x=>x[1]).join(', ')} (estavam vazios)</label>`:''}
@@ -4173,7 +4178,7 @@ async function rvGravar(){
   const rows=[], fichas=[];
   for(let i=0;i<rvLidos.length;i++){const r=rvLidos[i];const fid=+$('rvF'+i).value, mv=$('rvM'+i).value;
     if(!fid||!mv){toast('Falta escolher o funcionário ou o mês de '+(r.nome||'um recibo'));$('rvB'+i).scrollIntoView({behavior:'smooth'});return;}
-    const row={owner_id:UID,funcionario_id:fid,ano:+mv.slice(0,4),mes:+mv.slice(5,7),tipo:r.tipo||'Mensal',categoria:r.categoria||null,dados:r.dados||null,retrib_mensal:r.retrib_mensal??null,horas_semana:r.horas_semana??null,linhas:r.linhas,doc_pagina:r.pagina};
+    const row={owner_id:UID,funcionario_id:fid,ano:+mv.slice(0,4),mes:+mv.slice(5,7),tipo:($('rvT'+i)&&$('rvT'+i).value)||r.tipo||'Mensal',categoria:r.categoria||null,dados:r.dados||null,retrib_mensal:r.retrib_mensal??null,horas_semana:r.horas_semana??null,linhas:r.linhas,doc_pagina:r.pagina};
     RV_CAMPOS.forEach(([k])=>{const s=String($(`rv_${k}_${i}`).value).trim();row[k]=s===''?null:(rvNum(s)??(parseFloat(s.replace(',','.'))));});
     rows.push({row,file:r.file});
     const c=$('rvC'+i);if(c&&c.checked&&r.fn&&r.fn.id===fid){const u={};[['nif',r.nif],['niss',r.niss],['data_admissao',r.data_admissao],['funcao',r.categoria]].forEach(([k,v])=>{if(v&&!r.fn[k])u[k]=v;});if(Object.keys(u).length)fichas.push([fid,u]);}}
