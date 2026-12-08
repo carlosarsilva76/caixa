@@ -2706,6 +2706,11 @@ async function loadHubStats(){
     const seen=new Set(), nx=[]; prox.forEach(x=>{if(!seen.has(x.funcionario_id)){seen.add(x.funcionario_id);nx.push(`${nome(x.funcionario_id)} a ${dm(x.data)}`);}});
     if(nx.length)lines.push(['#f0b35c',`<b>Próximas férias:</b> <span>${nx.slice(0,4).join(' · ')}</span>`]);
   }catch(e){$('hsFer').textContent=noTable(e)?'por ativar':'';}
+  try{ // fim do mês: lembrar de enviar as férias do mês à contabilidade (até ser enviado)
+    if(hoje.getDate()>=28){const ass=fmContabAss(hoje.getFullYear(),hoje.getMonth());
+      const {data,error}=await sb.from('caixa_envios_email').select('id,estado').like('assunto',ass+'%').neq('estado','erro').limit(1);
+      if(!error&&!(data||[]).length)lines.push(['#e08a2c',`<span style="cursor:pointer" onclick="fmContabAbrir()"><b>Férias de ${MESES_PT[hoje.getMonth()].toLowerCase()}:</b> <span>por enviar à contabilidade · <u>enviar</u></span></span>`]);}
+  }catch(e){}
   const L=$('hubList'); if(L)L.innerHTML=lines.map(([c,h])=>`<div class="hubLine"><span class="dot" style="background:${c}"></span><div>${h}</div></div>`).join('');
   pgHubStats();
   efHub();
@@ -3242,11 +3247,51 @@ async function fmMapa(){
       <div style="display:flex;align-items:center;gap:6px"><button class="backBtn" onclick="fmNav(-1)">‹</button><div class="clinic-name" style="min-width:130px;text-align:center">${MESES_PT[fmMes]} ${fmAno}</div><button class="backBtn" onclick="fmNav(1)">›</button></div>
       <div class="seg"><button class="${fmTipo==='previsto'?'on':''}" onclick="fmTipo='previsto';fmMapa()">Marcar previstas</button><button class="${fmTipo==='gozado'?'on':''}" onclick="fmTipo='gozado';fmMapa()">Marcar gozadas</button></div>
       <select onchange="fmClin=this.value;fmMapa()"><option value="all">Todas as clínicas</option>${clinics.map(c=>`<option value="${c.id}"${fmClin===c.id?' selected':''}>${escH(c.nome)}</option>`).join('')}</select>
-      <button class="btn sec" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="fmPeriodo()">+ Período</button></div>
+      <div style="display:flex;gap:6px"><button class="btn sec" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="fmContab()" title="Enviar à contabilidade as férias deste mês">✉︎ Contabilidade</button><button class="btn sec" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="fmPeriodo()">+ Período</button></div></div>
     ${L.length?`<div class="fmWrap"><table class="fm">${head}${body}</table></div>`:`<div class="warnBox" style="margin-top:12px">Ainda não há funcionários. Vai a <b>Funcionários</b> → «+ Funcionário».</div>`}
     <div class="fmLegend"><span><i style="background:#f7d79f"></i>Prevista</span><span><i style="background:#2f9e6a"></i>Gozada</span><span><i style="background:#2f9e6a;box-shadow:inset 0 0 0 2px #e9a23b"></i>Prevista e gozada</span><span><i style="background:var(--md-bg)"></i>Fim de semana</span><span><i style="background:repeating-linear-gradient(135deg,var(--md-bg) 0 3px,transparent 3px 6px)"></i>Feriado</span></div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">Toca num dia para marcar ou desmarcar férias <b>${fmTipo==='previsto'?'previstas':'gozadas'}</b>. Para vários dias seguidos usa «+ Período». Contam só os dias úteis.${ferMes?'<br>Feriados: '+ferMes:''}</div></div>`;
 }
+/* --- enviar à contabilidade as férias do mês (para o processamento dos salários) ---
+   Por funcionário: os dias do mês marcados como GOZADOS e, nos dias sem essa marca, os PREVISTOS (com aviso). */
+const FM_CONTAB_PARA='alferreira@plafond.pt';
+const fmContabAss=(a,m)=>`Férias de ${MESES_PT[m].toLowerCase()} de ${a} — Dentalsaúde`;
+function fmPeriodosDe(ds){const out=[];[...ds].sort().forEach(iso=>{const last=out[out.length-1];if(last){let d=new Date(last[1]+'T12:00:00');do{d.setDate(d.getDate()+1);}while(!isUtil(isoD(d))&&isoD(d)<iso);if(isoD(d)===iso){last[1]=iso;return;}}out.push([iso,iso]);});
+  const M=MES_ABBR.map(m=>m.toLowerCase()),f=iso=>+iso.slice(8)+' '+M[+iso.slice(5,7)-1];
+  return out.map(([a,b])=>a===b?f(a):(a.slice(5,7)===b.slice(5,7)?+a.slice(8)+' a '+f(b):f(a)+' a '+f(b)));}
+function fmContabLinhas(){const pre=`${fmAno}-${String(fmMes+1).padStart(2,'0')}-`;const M=(fmRows||[]).filter(r=>r.data.startsWith(pre));
+  const fs=(fnCache||[]).filter(f=>M.some(r=>r.funcionario_id===f.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  return fs.map(f=>{const R=M.filter(r=>r.funcionario_id===f.id),dia={};
+    R.forEach(r=>{const o=dia[r.data];if(!o||r.tipo==='gozado')dia[r.data]=r;});
+    const D=Object.values(dia),n=D.reduce((a,r)=>a+(r.meio_dia?.5:1),0),so=D.filter(r=>r.tipo==='previsto').length;
+    return {f,n,tipo:so?'previsto':'gozado',per:fmPeriodosDe(D.map(r=>r.data)).join(', ')};});}
+function fmContab(){const L=fmContabLinhas(),mes=MESES_PT[fmMes].toLowerCase(),nd=n=>String(n).replace('.',',')+' dia'+(n===1?'':'s')+' út'+(n===1?'il':'eis');
+  const corpo=L.length?`Boa tarde,\n\nEnvio os dias de férias de ${mes} de ${fmAno}, para o processamento dos salários:\n\n${L.map(x=>`• ${x.f.nome} — ${nd(x.n)} (${x.per})`).join('\n')}\n\nOs restantes funcionários não tiveram férias em ${mes}.`
+    :`Boa tarde,\n\nEm ${mes} de ${fmAno} nenhum funcionário teve férias.`;
+  const prev=L.filter(x=>x.tipo==='previsto').map(x=>x.f.nome.split(' ')[0]);
+  openSheet(`<h3>Férias de ${mes} ${fmAno} → contabilidade</h3>
+    <div class="sub">${L.length?L.length+' funcionário'+(L.length>1?'s':'')+' com férias neste mês.':'Ninguém teve férias neste mês.'} Podes alterar o texto antes de enviar.</div>
+    ${prev.length?`<div class="warnBox" style="margin-top:8px">Com dias só <b>previstos</b> (não marcados como gozados) em ${mes}: ${escH(prev.join(', '))}. Entram no email — confirma que foram mesmo gozados.</div>`:''}
+    <label class="fld">Para (vírgula a separar)</label><input class="fld-in" id="fcPara" value="${escH(localStorage.getItem('fm_contab_para')||FM_CONTAB_PARA)}">
+    <label class="fld">Assunto</label><input class="fld-in" id="fcAss" value="${escH(fmContabAss(fmAno,fmMes))}">
+    <label class="fld">Mensagem</label><textarea class="fld-in" id="fcTxt" rows="10" style="font:inherit;line-height:1.4">${escH(corpo)}</textarea>
+    <div style="font-size:12px;color:var(--muted)">Segue pelo Gmail da Dentalsaúde (enviado pelo PC da clínica; o Mac é reserva), com a assinatura e o logo, normalmente em menos de 2 minutos.</div>
+    <div id="fcHist" style="font-size:12.5px;margin-top:8px"></div><div id="fcErr" style="font-size:12.5px;color:var(--danger);margin-top:6px"></div>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" id="fcGo" onclick="fmContabEnviar()">Enviar</button></div>`);
+  fmContabHist();}
+async function fmContabHist(){const H=$('fcHist');if(!H)return;
+  try{const {data,error}=await sb.from('caixa_envios_email').select('id,para,estado,erro,criado_em,enviado_em').like('assunto',fmContabAss(fmAno,fmMes)+'%').order('id',{ascending:false}).limit(3);if(error)throw error;
+    H.innerHTML=(data||[]).length?'<b>Já enviado:</b>'+data.map(e=>`<div>${new Date(e.criado_em).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${escH(e.para)} · ${e.estado==='enviado'?'<span style="color:#2e7d32">enviado ✓</span>':e.estado==='erro'?`<span style="color:var(--danger)">erro: ${escH(e.erro||'')}</span>`:'<span style="color:var(--muted)">à espera de envio…</span>'}</div>`).join(''):'';}
+  catch(e){H.innerHTML='';}}
+async function fmContabEnviar(){const b=$('fcGo'),err=$('fcErr');
+  const lista=$('fcPara').value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
+  if(!lista.length||lista.some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))){err.textContent='Email inválido.';return;}
+  b.disabled=true;b.textContent='A registar…';
+  try{const {error}=await sb.from('caixa_envios_email').insert({owner_id:UID,funcionario_id:null,para:lista.join(', '),assunto:$('fcAss').value.trim()||fmContabAss(fmAno,fmMes),corpo:$('fcTxt').value,recibo_ids:[]});
+    if(error)throw error;localStorage.setItem('fm_contab_para',lista.join(', '));
+    closeSheet();toast('Pedido registado: o email sai em breve');}
+  catch(e){b.disabled=false;b.textContent='Enviar';err.textContent=noTable(e)?'Falta correr envios_email.sql no Supabase.':(e.message||String(e));}}
+function fmContabAbrir(){fmAno=new Date().getFullYear();fmMes=new Date().getMonth();fmRows=null;openMod('ferias','Mapa de férias');setTimeout(async()=>{if(!fmRows)await fmLoad();fmContab();},400);}
 let fmBusy=false;
 async function fmToggle(fid,iso){
   if(fmBusy)return;fmBusy=true;
