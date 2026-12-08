@@ -3322,8 +3322,32 @@ async function fdLoad(fid){
   const L=$('fdList');if(!L)return;if(error){L.innerHTML=`<span style="color:var(--danger)">${escH(error.message)}</span>`;return;}
   fdDocs=data||[];
   L.innerHTML=fdDocs.length?fdDocs.map(d=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${escH(d.descricao||'Documento')}</b> <span style="color:var(--muted)">· ${d.data.split('-').reverse().join('/')}</span><div style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(d.filename)}</div></div>
-    <button class="logout" style="color:var(--accent)" onclick="fdAbrir('${d.id}')">abrir</button><button class="logout" style="color:var(--danger)" onclick="fdApagar('${d.id}',${fid})">apagar</button></div>`).join(''):'<span style="color:var(--muted)">Ainda sem documentos.</span>';
+    <button class="logout" style="color:var(--accent)" onclick="fdAbrir('${d.id}')">abrir</button><button class="logout" style="color:var(--accent)" title="Enviar por email" onclick="fdEmailAbrir('${d.id}',${fid})"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> email</button><button class="logout" style="color:var(--danger)" onclick="fdApagar('${d.id}',${fid})">apagar</button></div>`).join(''):'<span style="color:var(--muted)">Ainda sem documentos.</span>';
 }
+// enviar um documento por email (mesmo circuito dos recibos: pedido em caixa_envios_email → PC/Gmail)
+let fdEmId=null;
+function fdEmailAbrir(id,fid){const d=fdDocs.find(x=>x.id===id);const box=$('fdEmBox');if(!d||!box)return;fdEmId=id;
+  const f=(fnCache||[]).find(x=>x.id===fid)||{};const pn=String(f.nome||'').trim().split(/\s+/)[0]||'';
+  const nome=d.descricao||'Documento', dt=d.data?d.data.split('-').reverse().join('/'):'';
+  const ass=`${nome}${dt?' — '+dt:''}`, corpo=`Olá${pn?' '+pn:''},\n\nEnvio em anexo o documento «${nome}»${dt?' de '+dt:''}.`;
+  box.innerHTML=`<div class="card" style="margin-top:10px;padding:12px">
+    <b>Enviar por email: ${escH(nome)}</b><div style="font-size:12px;color:var(--muted)">${escH(d.filename)}</div>
+    <label class="fld">Para</label><input class="fld-in" type="email" id="fdEmPara" value="${escH(f.email||'')}" placeholder="email do funcionário">
+    ${f.email?'':'<div style="font-size:12px;color:var(--muted)">A ficha não tem email: escreve-o aqui (fica também guardado na ficha).</div>'}
+    <label class="fld">Assunto</label><input class="fld-in" id="fdEmAss" value="${escH(ass)}">
+    <label class="fld">Mensagem</label><textarea class="fld-in" id="fdEmTxt" rows="5" style="font:inherit;line-height:1.4">${escH(corpo)}</textarea>
+    <div style="font-size:12px;color:var(--muted)">Segue pelo Gmail da Dentalsaúde (enviado pelo PC da clínica; o Mac é reserva), com a assinatura e o logo e o ficheiro em anexo, normalmente em menos de 2 minutos.</div>
+    <div id="fdEmErr" style="font-size:12.5px;color:var(--danger);margin-top:6px"></div>
+    <div class="btns"><button type="button" class="btn sec" onclick="$('fdEmBox').innerHTML=''">Cancelar</button><button type="button" class="btn" id="fdEmGo" onclick="fdEmailEnviar(${fid})">Enviar</button></div></div>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});}
+async function fdEmailEnviar(fid){const b=$('fdEmGo'),err=$('fdEmErr'),para=$('fdEmPara').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)){err.textContent='Email inválido.';return;}
+  b.disabled=true;b.textContent='A registar…';
+  try{const {error}=await sb.from('caixa_envios_email').insert({owner_id:UID,funcionario_id:fid,para,assunto:$('fdEmAss').value.trim()||'Documento',corpo:$('fdEmTxt').value,recibo_ids:[],doc_ids:[fdEmId]});
+    if(error)throw error;
+    const f=(fnCache||[]).find(x=>x.id===fid);if(f&&!f.email){const {error:e2}=await sb.from('caixa_funcionarios').update({email:para}).eq('id',fid);if(!e2)f.email=para;}
+    $('fdEmBox').innerHTML='';toast('Pedido registado: o email sai em breve');rvEmHist(fid);}
+  catch(e){b.disabled=false;b.textContent='Enviar';const m=String(e.message||e);err.textContent=noTable(e)?'Falta correr envios_email.sql no Supabase.':/doc_ids/.test(m)?'Falta correr envios_email_documentos.sql no Supabase.':m;}}
 async function fdJuntar(fid,inp){
   const file=inp.files&&inp.files[0];if(!file)return;const f=fnCache.find(x=>x.id===fid);
   const id=crypto.randomUUID(),safe=file.name.replace(/[^\w.\-]+/g,'_'),path=`${UID}/funcionarios/${fid}/${id}_${safe}`;
@@ -3369,7 +3393,7 @@ function fmEditFn(id){
     <label class="fld">Notas</label><textarea class="fld-in" id="ff_notas" rows="2">${escH(f.notas||'')}</textarea>
     <label class="chk"><input type="checkbox" id="ff_ativo" ${f.ativo!==false?'checked':''}>Ativo (aparece no mapa)</label>
     <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-weight:600;font-size:14px">Contrato e documentos</div>
-    ${id?`<div id="fdList" style="font-size:13px;margin-top:6px"><span style="color:var(--muted)">A carregar…</span></div>
+    ${id?`<div id="fdList" style="font-size:13px;margin-top:6px"><span style="color:var(--muted)">A carregar…</span></div><div id="fdEmBox"></div><div id="fdEmHist"></div>
       <div class="grid2" style="margin-top:6px"><div><label class="fld">Tipo</label><select class="fld-in" id="fdTipo"><option>Contrato de trabalho</option><option>Adenda / renovação</option><option>Cessação</option><option>Outro documento</option></select></div>
       <div><label class="fld">Data do documento</label><input class="fld-in" type="date" id="fdData" value="${f.data_admissao||todayISO()}"></div></div>
       <label class="drop" style="margin-top:10px;padding:12px"><input type="file" id="fdFile" accept="application/pdf,image/*" onchange="fdJuntar(${id},this)"><strong>Juntar ficheiro</strong> (PDF ou foto)</label>`
@@ -4291,12 +4315,13 @@ async function rvEmailEnviar(){const ids=rvEmIds,b=$('rvEmGo'),err=$('rvEmErr');
     const f=(fnCache||[]).find(x=>x.id===rvFnFid);if(f&&!f.email){const {error:e2}=await sb.from('caixa_funcionarios').update({email:para}).eq('id',rvFnFid);if(!e2)f.email=para;}
     $('rvEmBox').innerHTML='';rvSelModo(false);toast('Pedido registado: o email sai em breve');rvEmHist(rvFnFid);}
   catch(e){b.disabled=false;b.textContent='Enviar';err.textContent=noTable(e)?'Falta correr envios_email.sql no Supabase.':(e.message||String(e));}}
-async function rvEmHist(fid){const H=$('rvEmHist');if(!H)return;
-  try{const {data,error}=await sb.from('caixa_envios_email').select('id,para,estado,erro,criado_em,enviado_em,recibo_ids').eq('funcionario_id',fid).order('id',{ascending:false}).limit(4);if(error)throw error;
+async function rvEmHist(fid){const H={set innerHTML(v){['rvEmHist','fdEmHist'].forEach(k=>{const el=$(k);if(el)el.innerHTML=v;});}};if(!$('rvEmHist')&&!$('fdEmHist'))return;
+  const oque=e=>{const r=(e.recibo_ids||[]).length,d=(e.doc_ids||[]).length;return [r?r+' recibo'+(r>1?'s':''):'',d?d+' documento'+(d>1?'s':''):''].filter(Boolean).join(' + ')||'—';};
+  try{const {data,error}=await sb.from('caixa_envios_email').select('*').eq('funcionario_id',fid).order('id',{ascending:false}).limit(4);if(error)throw error;
     if(!data||!data.length){H.innerHTML='';return;}
     const est=e=>e.estado==='enviado'?`<span style="color:#2e7d32">enviado ✓${e.enviado_em?' '+new Date(e.enviado_em).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</span>`:e.estado==='erro'?`<span style="color:var(--danger)">erro: ${escH(e.erro||'')}</span>`:'<span style="color:var(--muted)">à espera de envio…</span>';
-    H.innerHTML=`<div style="font-size:12.5px;margin-top:10px"><b>Emails</b>${data.map(e=>`<div style="margin-top:3px">${new Date(e.criado_em).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})} · ${escH(e.para)} · ${(e.recibo_ids||[]).length} recibo${(e.recibo_ids||[]).length>1?'s':''} · ${est(e)}</div>`).join('')}</div>`;
-    if(data.some(e=>e.estado==='pendente'||e.estado==='a_enviar')){clearTimeout(rvEmHist.t);rvEmHist.t=setTimeout(()=>{if($('rvEmHist'))rvEmHist(fid);},20000);}}
+    H.innerHTML=`<div style="font-size:12.5px;margin-top:10px"><b>Emails</b>${data.map(e=>`<div style="margin-top:3px">${new Date(e.criado_em).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})} · ${escH(e.para)} · ${oque(e)} · ${est(e)}</div>`).join('')}</div>`;
+    if(data.some(e=>e.estado==='pendente'||e.estado==='a_enviar')){clearTimeout(rvEmHist.t);rvEmHist.t=setTimeout(()=>{if($('rvEmHist')||$('fdEmHist'))rvEmHist(fid);},20000);}}
   catch(e){H.innerHTML='';}}
 async function rvFnLista(fid){rvFnFid=fid;const L=$('rvFnList');if(!L)return;L.classList.remove('rvSelOn');rvSelFiles=null;
   const juntar=`<label class="drop" style="margin-top:12px;padding:12px"><input type="file" accept="application/pdf" multiple onchange="rvJuntar(this)"><strong>Juntar recibos</strong> (PDF da contabilidade)</label>`;
