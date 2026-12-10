@@ -272,6 +272,8 @@
   .pgRow .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
   .pgRow .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px;font-weight:650;white-space:nowrap;transition:filter .2s}
   body.priv .pgRow .v{filter:blur(6px)}
+  /* valores nas fichas (ex.: Valor total da fatura): desfocados com o olho fechado; ao tocar para editar, aparecem */
+  body.priv input.pvIn:not(:focus){filter:blur(6px);-webkit-user-select:none;user-select:none}
   .pgClock,.pgPaid{width:54px;flex:none;border-radius:12px;padding:5px 0 4px;text-align:center;line-height:1.05}
   .pgClock svg,.pgPaid svg{width:16px;height:16px;display:block;margin:0 auto 1px}
   .pgClock .n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -3589,7 +3591,7 @@ function pgEdit(id){
     <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="peForn" value="${escH(r.fornecedor||'')}"></div>
       <div><label class="fld">NIF</label><input class="fld-in" id="peNif" inputmode="numeric" value="${escH(r.nif||'')}"></div>
       <div><label class="fld">Número</label><input class="fld-in" id="peNum" value="${escH(r.numero||'')}"></div>
-      <div><label class="fld">Valor total (€)</label><input class="fld-in" id="peTot" inputmode="decimal" value="${r.total!=null?Number(r.total).toFixed(2).replace('.',','):''}"></div>
+      <div><label class="fld">Valor total (€)</label><input class="fld-in pvIn" id="peTot" inputmode="decimal" value="${r.total!=null?Number(r.total).toFixed(2).replace('.',','):''}"></div>
       <div><label class="fld">Data da fatura</label><input class="fld-in" id="peData" type="date" value="${r.data||''}"></div>
       <div><label class="fld">Pagar até</label><input class="fld-in" id="peVenc" type="date" value="${r.vencimento||''}"></div></div>
     ${r.venc_origem?`<div style="font-size:11.5px;color:var(--muted);margin-top:4px">Prazo: ${escH(r.venc_origem)}</div>`:''}
@@ -3668,7 +3670,7 @@ async function pgAbrir(id){const r=pgFind(id);if(!r||!r.doc_path)return;const w=
 function pgNovo(){
   openSheet(`<h3>Juntar documento à mão</h3><div class="sub">Para uma fatura em papel ou sem ficheiro. (O normal é pôr o ficheiro na pasta do Dropbox.)</div>
     <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="pnForn"></div><div><label class="fld">NIF</label><input class="fld-in" id="pnNif" inputmode="numeric"></div>
-    <div><label class="fld">Número</label><input class="fld-in" id="pnNum"></div><div><label class="fld">Valor total (€)</label><input class="fld-in" id="pnTot" inputmode="decimal"></div>
+    <div><label class="fld">Número</label><input class="fld-in" id="pnNum"></div><div><label class="fld">Valor total (€)</label><input class="fld-in pvIn" id="pnTot" inputmode="decimal"></div>
     <div><label class="fld">Data da fatura</label><input class="fld-in" id="pnData" type="date" value="${pgHoje()}"></div><div><label class="fld">Pagar até</label><input class="fld-in" id="pnVenc" type="date"></div></div>
     <label class="fld">Ficheiro (opcional)</label><input class="fld-in" id="pnFile" type="file" accept="application/pdf,image/*">
     <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="pgNovoGuardar()">Guardar</button></div>`);
@@ -3766,7 +3768,7 @@ function efResolver(ds,cid,doc){
   const disp=(txt)=>`<label class="fld">${txt}</label><input class="fld-in" id="efMot" placeholder="motivo (opcional)">
     <button class="btn sec" style="width:100%;margin-top:8px" onclick="efDispensar('${ds}','${cid}','${doc}')" ${aviso?'disabled':''}>Dispensar este documento</button>${falta}`;
   if(doc==='tpa')openSheet(`<h3>Mapa TPA em falta</h3><div class="sub">${cl} · ${efDia(ds)} · MB na folha: <span class="pv">${efEur(it.mb)}</span></div>${imp}
-    <label class="fld">Ou lançar o MB real à mão (valor que entrou na CGD)</label><input class="fld-in" id="efMb" inputmode="decimal" value="${(it.mb||0).toFixed(2).replace('.',',')}">
+    <label class="fld">Ou lançar o MB real à mão (valor que entrou na CGD)</label><input class="fld-in pvIn" id="efMb" inputmode="decimal" value="${(it.mb||0).toFixed(2).replace('.',',')}">
     <button class="btn sec" style="width:100%;margin-top:8px" onclick="efGravarMb('${ds}','${cid}')">Gravar MB real</button>
     ${disp('Ou: não houve movimento TPA neste dia')}<div class="btns"><button class="btn sec" onclick="closeSheet()">Fechar</button></div>`);
   else openSheet(`<h3>Folha de caixa em falta</h3><div class="sub">${cl} · ${efDia(ds)} · recibos no TOConline: <span class="pv">${efEur(it.recibos)}</span></div>${imp}
