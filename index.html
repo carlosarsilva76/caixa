@@ -2095,7 +2095,7 @@ function temOrto(m){ return !!(m&&m.tem_ortodontia); }
 function temProt(m){ return !!(m&&(m.tem_ortodontia||m.tem_protese)); }
 function calcMed(m,v){const pg=+m.pct_geral,po=+m.pct_orto;
   if(temOrto(m)){const net=(+v.faturado_ortodontia)-(+v.lab_ortodontia);
-    return ((+v.total_faturado)-net-(+v.lab_protese)-(+v.branqueamentos)-(+v.exames)-(+v.c04))*pg + net*po;}
+    return ((+v.total_faturado)-(+v.faturado_ortodontia)-(+v.lab_protese)-(+v.branqueamentos)-(+v.exames)-(+v.c04))*pg + net*po;}
   if(temProt(m)) return ((+v.total_faturado)-(+v.lab_protese)-(+v.branqueamentos)-(+v.exames))*pg;
   return ((+v.total_faturado)-(+v.exames)-(+v.outros))*pg;}
 const MESES_PT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -2528,7 +2528,7 @@ function renderMedicos(){
 function computeMed(){const m=medicos.find(x=>x.id===medSel);const v=getMedVals();const p=calcMed(m,v);
   $('medPagar').textContent=fmt(p);
   $('medFormula').textContent= temOrto(m)
-    ? `(TF − líq.orto − lab.prót − branq − radiologia)×${+m.pct_geral} + líq.orto×${+m.pct_orto}`
+    ? `(TF − fat.orto − lab.prót − branq − radiologia)×${+m.pct_geral} + (fat.orto − lab.orto)×${+m.pct_orto}`
     : temProt(m)
     ? `(TF − lab.prót − branq − exames)×${+m.pct_geral}`
     : `(TF − exames − outros)×${+m.pct_geral}`;
@@ -2597,7 +2597,7 @@ function pdfMedico(){
   let apagar;
   if(temOrto(m)){
     const net=(+v.faturado_ortodontia)-(+v.lab_ortodontia);
-    const geral=((+v.total_faturado)-net-(+v.lab_protese)-(+v.branqueamentos)-(+v.exames)-(+v.c04))*(+m.pct_geral);
+    const geral=((+v.total_faturado)-(+v.faturado_ortodontia)-(+v.lab_protese)-(+v.branqueamentos)-(+v.exames)-(+v.c04))*(+m.pct_geral);
     const orto=net*(+m.pct_orto); apagar=geral+orto;
     linha('Total apurado (faturado)',(+v.total_faturado));
     linha('Exames de imagiologia',(+v.exames)+(+v.c04));
