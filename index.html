@@ -356,7 +356,10 @@
   /* pesquisa global (v11/12) */
   .srHead{display:flex;align-items:center;gap:8px}
   .srHead .srLupa{color:var(--muted);display:flex}.srHead .srLupa svg{width:20px;height:20px}
-  .srHead input{font-size:16px;flex:1}
+  .srHead{position:sticky;top:0;z-index:2;background:var(--surface);padding-bottom:4px}
+  .srHead input{font-size:16px;flex:1;-webkit-appearance:none;appearance:none;height:44px;line-height:20px;padding-top:0;padding-bottom:0}
+  .srHead input::-webkit-search-decoration{-webkit-appearance:none}
+  .sheetBg:has(.srSheet) .srSheet{max-height:100%}
   .srX{flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
   .sheetBg:has(.srSheet){align-items:flex-start}
   .srSheet{border-radius:0 0 18px 18px;min-height:50vh;padding-top:calc(14px + env(safe-area-inset-top))}
@@ -3513,6 +3516,7 @@ function pgRelogio(d){
 const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão de crédito Santander','Cartão de crédito CGD','Compensada (nota de crédito)'];
 const PG_PESSOAL='Conta pessoal (a acertar)', PG_ACERTADO='Conta pessoal (acertado)';
 const PG_ATIVAS=r=>r.estado==='por_pagar'||r.estado==='por_confirmar';
+const PG_ANEXO=r=>/^(recibo|anexo) da fatura/.test(r.pago_como||'');
 async function pgLoad(force){
   if(pgRows&&!force)return pgRows;
   const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('caixa_pagamentos').select('*').order('vencimento',{ascending:true}).range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break;}
@@ -3527,6 +3531,7 @@ function pgLinha(r,pagas){
   const d=pgDias(r.vencimento);
   const tags=[];
   if(r.estado==='por_confirmar')tags.push('<span class="tag warn">confirmar dados</span>');
+  if(PG_ANEXO(r))tags.push('<span class="tag">📎 '+(/^recibo/.test(r.pago_como)?'recibo':'anexo')+'</span>');
   if(r.estado==='credito')tags.push('<span class="tag ok">nota de crédito</span>');
   if(r.debito_direto)tags.push('<span class="tag">débito direto</span>');
   if(r.bizdocs_info&&/^erro/.test(r.bizdocs_info))tags.push('<span class="tag warn">Bizdocs: erro</span>');
@@ -3633,6 +3638,7 @@ function pgEdit(id){
         <div id="peMovs" style="margin-top:8px;font-size:12.5px;color:var(--muted)">A procurar o pagamento nos extratos…</div>
         <button class="btn" style="margin-top:10px;background:var(--gain)" onclick="pgPagar(${r.id})">✓ Paga</button></div>`
       :`<button class="btn sec" style="margin-top:12px" onclick="pgReabrir(${r.id})">Voltar a pôr «a pagamento»</button>`}
+    ${!PG_ANEXO(r)&&r.estado!=='anulada'&&r.estado!=='credito'?`<button class="btn sec" style="margin-top:10px" onclick="pgAnexo(${r.id})">📎 É recibo / anexo de outra fatura</button>`:''}
     <div class="btns"><button class="btn danger" onclick="pgAnular(${r.id})">${r.estado==='anulada'?'Apagar de vez':'Anular'}</button><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="pgSave(${r.id})">${r.estado==='por_confirmar'?'Confirmar e guardar':'Guardar'}</button></div>`);
   if(ativa)pgSugerirMov(r);
 }
@@ -3678,6 +3684,43 @@ async function pgAcertar(){
   if(!confirm(`Marcar como acertados os ${pes.length} documentos pagos com a conta pessoal (${fmt(pes.reduce((a,r)=>a+(+r.total||0),0))})?`))return;
   const {error}=await sb.from('caixa_pagamentos').update({pago_como:PG_ACERTADO}).in('id',pes.map(r=>r.id));if(error){toast('Erro: '+error.message);return;}
   toast('Acerto registado ✓');renderMod();
+}
+// ---- Recibo / anexo de outra fatura (v11/12 v2): não conta a pagamento, segue uma só vez para o Bizdocs e é arquivado com a fatura
+function pgAnexoCands(r){
+  const nf=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').slice(0,12);
+  const d0=r.data?new Date(r.data+'T00:00:00'):new Date();
+  return (pgRows||[]).filter(x=>x.id!==r.id&&!PG_ANEXO(x)&&x.estado!=='anulada'&&((r.nif&&x.nif===r.nif)||(nf(r.fornecedor)&&nf(x.fornecedor)===nf(r.fornecedor))))
+    .map(x=>({x,dist:Math.abs(((x.data?new Date(x.data+'T00:00:00'):d0)-d0)/864e5)})).sort((a,b)=>a.dist-b.dist).slice(0,8).map(o=>o.x);
+}
+function pgAnexo(id){
+  const r=pgFind(id);if(!r)return;const C=pgAnexoCands(r);
+  const recibo=/(^|[^a-z])(rc|recibo|receipt)([^a-z]|$)/i.test(r.ficheiro||'')||r.tipo_doc==='RC';
+  openSheet(`<h3>📎 Recibo ou anexo</h3><div class="sub">${escH(r.ficheiro||'')}<br>Deixa de contar «a pagamento». Segue uma só vez para o Bizdocs e é arquivado junto com a fatura.</div>
+    <label class="fld">O que é este documento?</label>
+    <label class="chk"><input type="radio" name="axT" value="recibo" ${recibo?'checked':''}>Recibo — prova que a fatura foi paga (a fatura fica marcada como paga)</label>
+    <label class="chk"><input type="radio" name="axT" value="anexo" ${recibo?'':'checked'}>Detalhe ou anexo da fatura (não altera a fatura)</label>
+    <label class="fld">De que fatura?</label>
+    ${C.length?C.map((x,i)=>`<label class="pgMov"><input type="radio" name="axF" value="${x.id}" ${i===0?'checked':''}><span><b>${escH(x.numero||x.ficheiro||'')}</b> · ${x.data?dm(x.data)+'/'+x.data.slice(0,4):''} · <span class="pv">${fmt(x.total)}</span> · ${PG_EST[x.estado]||x.estado}</span></label>`).join('')
+      :'<div class="warnBox">Não encontrei outra fatura deste fornecedor na app. Confirme primeiro o fornecedor/NIF nesta ficha, ou junte a fatura.</div>'}
+    <div class="btns"><button class="btn sec" onclick="pgEdit(${r.id})">Voltar</button>${C.length?`<button class="btn" onclick="pgAnexoSave(${r.id})">Guardar</button>`:''}</div>`);
+}
+async function pgAnexoSave(id){
+  const r=pgFind(id);const fid=+((document.querySelector('input[name=axF]:checked')||{}).value||0);const a=pgFind(fid);
+  if(!r||!a){toast('Escolha a fatura');return;}
+  const tipo=(document.querySelector('input[name=axT]:checked')||{}).value||'anexo';
+  const ref=a.numero||a.ficheiro||('#'+a.id);const hoje=pgHoje();
+  const pagaAgora=tipo==='recibo'&&PG_ATIVAS(a);
+  const quando=pagaAgora?(r.data||hoje):(a.pago_em||r.data||hoje);
+  const nota=`${tipo==='recibo'?'Recibo':'Anexo'} da fatura ${ref}`+(r.total?` (valor no documento: ${String(Number(r.total).toFixed(2)).replace('.',',')} €)`:'');
+  const u={estado:'paga',total:0,pago_em:quando,pago_como:`${tipo} da fatura ${ref}`,aviso:null,
+    nif:r.nif||a.nif||null,fornecedor:r.fornecedor||a.fornecedor||null,clinica_id:r.clinica_id||a.clinica_id||null,
+    notas:[nota,r.notas&&r.notas!==nota?r.notas:null].filter(Boolean).join(' · ')};
+  if(tipo==='recibo'&&!r.tipo_doc)u.tipo_doc='RC';
+  const {error}=await sb.from('caixa_pagamentos').update(u).eq('id',r.id);if(error){toast('Erro: '+error.message);return;}
+  Object.assign(r,u);
+  if(pagaAgora){const ua={estado:'paga',pago_em:quando,pago_como:`recibo ${r.numero||r.ficheiro||''}`.trim()};
+    const e2=(await sb.from('caixa_pagamentos').update(ua).eq('id',a.id)).error;if(e2){toast('Anexo guardado, mas a fatura não: '+e2.message);renderMod();return;}Object.assign(a,ua);}
+  closeSheet();toast(pagaAgora?'Recibo guardado ✓ · fatura marcada como paga':'Anexo guardado ✓');renderMod();
 }
 async function pgReabrir(id){
   const {error}=await sb.from('caixa_pagamentos').update({estado:'por_pagar',pago_em:null,pago_como:null,pago_mov_id:null}).eq('id',id);if(error){toast('Erro: '+error.message);return;}
@@ -4460,8 +4503,13 @@ function srOpen(){
       <button class="srX" onclick="closeSheet()" aria-label="Fechar">✕</button></div>
     <div id="srOut" class="srOut">${srAjuda()}</div>`);
   const sh=document.querySelector('#sheetHost .sheet');if(sh)sh.classList.add('srSheet');
+  srVV();
   const i=$('srQ');if(i){if(srLast){i.value=srLast;srRun();}setTimeout(()=>{i.focus();if(srLast)i.select();},60);}
 }
+// iPhone: com o teclado aberto, a folha da pesquisa acompanha a parte visível do ecrã (não sobe para fora da vista)
+function srVV(){const vv=window.visualViewport,bg=document.querySelector('#sheetHost .sheetBg');if(!vv||!bg||!bg.querySelector('.srSheet'))return;
+  bg.style.top=vv.offsetTop+'px';bg.style.height=vv.height+'px';bg.style.bottom='auto';}
+if(window.visualViewport){visualViewport.addEventListener('resize',srVV);visualViewport.addEventListener('scroll',srVV);}
 function srAjuda(){return `<div class="srHint">Procura em <b>faturas a pagamento</b>, <b>fornecedores</b>, <b>documentos</b> guardados, <b>movimentos dos bancos</b>, <b>funcionários</b> e <b>recibos de vencimento</b>, <b>pacientes</b> das folhas de caixa, <b>recibos emitidos</b> (liquidações), <b>lançamentos</b> e <b>médicos</b>.<br><br>Não precisa de acentos nem maiúsculas. Também dá para procurar um valor, por exemplo <i>123,45</i>.</div>`;}
 function srDeb(){clearTimeout(srTimer);srTimer=setTimeout(srRun,320);}
 
