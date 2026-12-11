@@ -353,6 +353,31 @@
   .bkFilters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .bkFilters select,.bkFilters input{padding:7px 9px;border-radius:9px;border:1px solid var(--line);font-size:13px;background:var(--surface);color:var(--ink)}
   .bar{height:6px;border-radius:3px;background:var(--s1);display:block;margin-top:3px}
+  /* pesquisa global (v11/12) */
+  .srHead{display:flex;align-items:center;gap:8px}
+  .srHead .srLupa{color:var(--muted);display:flex}.srHead .srLupa svg{width:20px;height:20px}
+  .srHead input{font-size:16px;flex:1}
+  .srX{flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
+  .sheetBg:has(.srSheet){align-items:flex-start}
+  .srSheet{border-radius:0 0 18px 18px;min-height:50vh;padding-top:calc(14px + env(safe-area-inset-top))}
+  @media (min-width:700px){.sheetBg:has(.srSheet){padding-top:6vh}.srSheet{border-radius:18px;max-height:86vh;max-width:640px}}
+  .srOut{margin-top:12px}
+  .srHint{font-size:13px;color:var(--muted);line-height:1.5;padding:6px 2px}
+  .srGrp{margin-top:14px}
+  .srGT{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;padding:0 2px 4px;border-bottom:1px solid var(--line)}
+  .srGT span{color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0;margin-left:4px}
+  .srIt{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+  .srIt:hover,.srIt:focus{background:var(--accent-soft);outline:none}
+  .srIc{width:30px;height:30px;flex:none;border-radius:9px;background:var(--bg);color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .srIc svg{width:16px;height:16px}.srIc.f{background:var(--accent-soft);color:var(--accent)}
+  .srTx{flex:1;min-width:0;font-size:13.5px}.srTx b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srTx small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srRt{flex:none;text-align:right;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .srRt small{color:var(--muted);font-size:11px;font-weight:500}
+  .srMais{display:block;margin:6px auto 0;border:none;background:none;color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;padding:6px}
+  .srFicha{border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:999px;font-size:11px;padding:2px 8px;cursor:pointer}
+  @media (max-width:600px){#scrMod .top .logout[onclick="goHub()"]{display:none}#scrMod .top>div:last-child,#scrApp .top>div:last-child{gap:6px!important}}
+  @media (max-width:600px){.hh-out{padding:0;width:38px;height:38px;justify-content:center}.hh-out .hhLbl{display:none}.hh-out svg{width:17px;height:17px}.homeHead{gap:8px}}
   /* folha (editor por cima) */
   .sheetBg{position:fixed;inset:0;background:rgba(5,15,22,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
   .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.25)}
@@ -446,9 +471,10 @@
     <button class="backBtn" onclick="goHub()" aria-label="Voltar ao início">‹</button>
     <div class="hh-ic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="hhg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123B52"/><stop offset="1" stop-color="#071C28"/></linearGradient><linearGradient id="hhb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1B92C6"/><stop offset="1" stop-color="#6FD3F7"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#hhg)"/><path d="M512 250 C600 206 724 198 772 286 C812 362 790 474 758 548 C730 612 716 690 700 768 C688 830 628 838 608 780 C588 718 572 652 512 652 C452 652 436 718 416 780 C396 838 336 830 324 768 C308 690 294 612 266 548 C234 474 212 362 252 286 C300 198 424 206 512 250 Z" fill="none" stroke="#fff" stroke-width="44" stroke-linejoin="round" transform="translate(61 50) scale(.88)"/><rect x="380" y="450" width="58" height="120" rx="16" fill="url(#hhb)"/><rect x="483" y="390" width="58" height="180" rx="16" fill="url(#hhb)"/><rect x="586" y="320" width="58" height="250" rx="16" fill="#FFD978"/></svg></div>
     <div class="hh-t"><h1>Registos diários</h1><div class="hh-sub" id="homeDate">Dentalsaúde</div></div>
+    <button class="eyeBtn srBtn" onclick="srOpen()" aria-label="Pesquisar" title="Pesquisar (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="eyeBtn rfBtn" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button class="eyeBtn" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
-    <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Sair</button>
+    <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span class="hhLbl">Sair</span></button>
   </div>
   <div id="homeOpts"></div>
 </div>
@@ -461,6 +487,7 @@
       <span id="scopeLbl" class="scope-lbl hidden"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:flex-start">
+      <button class="eyeBtn srBtn sm" onclick="srOpen()" aria-label="Pesquisar" title="Pesquisar (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="eyeBtn rfBtn sm" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button class="eyeBtn sm" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
       <button class="logout" onclick="goHome()">Início</button>
@@ -486,9 +513,10 @@
   <div class="homeHead hub">
     <div class="hh-ic" id="hubLogo"></div>
     <div class="hh-t"><h1>Dentalsaúde</h1><div class="hh-sub" id="hubDate"></div></div>
+    <button class="eyeBtn srBtn" onclick="srOpen()" aria-label="Pesquisar" title="Pesquisar (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="eyeBtn rfBtn" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button class="eyeBtn" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
-    <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Sair</button>
+    <button class="hh-out" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span class="hhLbl">Sair</span></button>
   </div>
   <div id="hubOpts"></div>
 </div>
@@ -500,6 +528,7 @@
       <div><h1 id="modTitle"></h1><span id="modSub" class="scope-lbl"></span></div>
     </div>
     <div style="display:flex;gap:8px;align-items:flex-start">
+      <button class="eyeBtn srBtn sm" onclick="srOpen()" aria-label="Pesquisar" title="Pesquisar (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="eyeBtn rfBtn sm" onclick="appRefresh(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button class="eyeBtn sm" onclick="togglePriv()" aria-label="Mostrar ou esconder valores"></button>
       <button class="logout" onclick="goHub()">Início</button>
@@ -554,7 +583,7 @@ let PRIV=(()=>{try{return sessionStorage.getItem('caixa_ver')!=='1'}catch(e){ret
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
 function applyPriv(){document.body.classList.toggle('priv',PRIV);
-  document.querySelectorAll('.eyeBtn:not(.rfBtn)').forEach(b=>{b.innerHTML=PRIV?EYEOFF:EYE;b.classList.toggle('on',PRIV);b.title=PRIV?'Mostrar valores':'Esconder valores';});
+  document.querySelectorAll('.eyeBtn:not(.rfBtn):not(.srBtn)').forEach(b=>{b.innerHTML=PRIV?EYEOFF:EYE;b.classList.toggle('on',PRIV);b.title=PRIV?'Mostrar valores':'Esconder valores';});
   try{sessionStorage.setItem('caixa_ver',PRIV?'0':'1')}catch(e){}}
 function togglePriv(){PRIV=!PRIV;applyPriv();}
 // ---- botão Atualizar: se houver versão nova da app recarrega tudo; senão volta a ler os dados do ecrã atual (sem perder a sessão) ----
@@ -4398,6 +4427,219 @@ async function rvFnLista(fid){rvFnFid=fid;const L=$('rvFnList');if(!L)return;L.c
   }catch(e){L.innerHTML=noTable(e)?'<span style="color:var(--muted)">Falta correr recibos_vencimento.sql no Supabase.</span>':/dados/.test(String(e.message||e))?'<span style="color:var(--muted)">Falta correr recibos_vencimento_v2.sql no Supabase.</span>':`<span style="color:var(--danger)">${escH(e.message||e)}</span>`;}
 }
 
+</script>
+<script>
+/* =====================================================================
+   v11/12 — Pesquisa global: lupa no topo → painel com resultados agrupados
+   Tudo passa pelo cliente Supabase com a sessão do utilizador: o RLS
+   (owner_id = auth.uid() + código de verificação) decide o que se vê.
+   ===================================================================== */
+const SR_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const SR_FILE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>';
+// sem acentos, minúsculas, espaços simples
+const srNorm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+// padrão para o ilike do servidor: a palavra mais longa, com vogais e «c» trocados por _ (apanha acentos e «ç»)
+function srPat(words){
+  const w=words.slice().sort((a,b)=>b.length-a.length)[0]||'';
+  if(w.length<2)return null;
+  return '%'+w.replace(/[^a-z0-9]/g,'_').replace(/[aeiouc]/g,'_')+'%';
+}
+const srHas=(hay,words)=>{const h=srNorm(hay);return words.every(w=>h.includes(w));};
+// valor escrito (ex.: 123,45 · 1.234,50 · 80) → número, ou null
+function srValor(q){const m=String(q).trim().match(/^-?\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?$|^-?\d+(?:[.,]\d{1,2})?$/);if(!m)return null;
+  let s=m[0].replace(/\s/g,'');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)&&v!==0?Math.abs(v):null;}
+const srMesN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const srDt=iso=>iso?String(iso).slice(8,10)+'/'+String(iso).slice(5,7)+'/'+String(iso).slice(0,4):'';
+const srDtTxt=iso=>iso?srDt(iso)+' '+(srMesN[+String(iso).slice(5,7)-1]||'')+' '+String(iso).slice(0,4):'';
+
+let srSeq=0, srTimer=null, srItems=[], srLast='', srCache={}, srRes=[], srQtxt='', srTodos=new Set();
+function srOpen(){
+  srCache={}; // dados pequenos lidos de novo a cada abertura
+  openSheet(`<div class="srHead"><span class="srLupa">${SR_SVG}</span><input id="srQ" class="fld-in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="Fornecedor, paciente, NIF, nº de fatura, funcionário…" oninput="srDeb()" onkeydown="if(event.key==='Enter'){event.preventDefault();srRun();this.blur();}">
+      <button class="srX" onclick="closeSheet()" aria-label="Fechar">✕</button></div>
+    <div id="srOut" class="srOut">${srAjuda()}</div>`);
+  const sh=document.querySelector('#sheetHost .sheet');if(sh)sh.classList.add('srSheet');
+  const i=$('srQ');if(i){if(srLast){i.value=srLast;srRun();}setTimeout(()=>{i.focus();if(srLast)i.select();},60);}
+}
+function srAjuda(){return `<div class="srHint">Procura em <b>faturas a pagamento</b>, <b>fornecedores</b>, <b>documentos</b> guardados, <b>movimentos dos bancos</b>, <b>funcionários</b> e <b>recibos de vencimento</b>, <b>pacientes</b> das folhas de caixa, <b>recibos emitidos</b> (liquidações), <b>lançamentos</b> e <b>médicos</b>.<br><br>Não precisa de acentos nem maiúsculas. Também dá para procurar um valor, por exemplo <i>123,45</i>.</div>`;}
+function srDeb(){clearTimeout(srTimer);srTimer=setTimeout(srRun,320);}
+
+async function srRun(){
+  const inp=$('srQ');if(!inp)return;
+  const q=inp.value; srLast=q.trim();
+  const words=srNorm(q).split(' ').filter(Boolean);
+  const out=$('srOut');
+  if(!words.length||words.join('').length<2){srItems=[];out.innerHTML=srAjuda();return;}
+  const seq=++srSeq;
+  out.innerHTML='<div class="srHint">A procurar…</div>';
+  const val=srValor(q), pat=srPat(words);
+  const fontes=[srFornecedores,srFuncionarios,srMedicos,srPagamentos,srDocs,srRecibos,srPacientes,srBancos,srLiquidacoes,srLancamentos];
+  const res=await Promise.all(fontes.map(f=>f(words,pat,val).catch(e=>{console.warn('pesquisa',f.name,e);return null;})));
+  if(seq!==srSeq||!$('srOut'))return; // já há uma pesquisa mais recente
+  srRes=res;srQtxt=q.trim();srTodos=new Set();srDraw();
+}
+function srMais(t){srTodos.add(t);srDraw();}
+function srDraw(){
+  const res=srRes,q=srQtxt;
+  srItems=[];let h='';
+  for(const g of res){if(!g||!g.items.length)continue;
+    const LIM=srTodos.has(g.t)?Math.min(g.items.length,300):8, mostra=g.items.slice(0,LIM), mais=g.max&&g.items.length===g.max?'+':'';
+    h+=`<div class="srGrp"><div class="srGT">${escH(g.t)} <span>${g.items.length>LIM?LIM+' de '+g.items.length+mais:g.items.length+mais}</span></div>`;
+    for(const it of mostra){const i=srItems.push(it)-1;
+      h+=`<div class="srIt" role="button" tabindex="0" onclick="srGo(${i},event)" onkeydown="if(event.key==='Enter')srGo(${i},event)">`
+        +`<div class="srIc${it.file?' f':''}">${it.file?SR_FILE:SR_SVG}</div>`
+        +`<div class="srTx"><b>${escH(it.t)}</b>${it.s?`<small>${escH(it.s)}</small>`:''}</div>`
+        +`<div class="srRt">${it.v!=null?`<span class="pv">${fmt(it.v)}</span>`:''}${it.d?`<small>${srDt(it.d)}</small>`:''}`
+        +`${it.file&&it.ficha?`<button class="srFicha" onclick="event.stopPropagation();srGo(${i},event,1)">ficha</button>`:''}</div></div>`;}
+    if(g.items.length>LIM&&!srTodos.has(g.t))h+=`<button class="srMais" onclick="srMais('${escH(g.t)}')">Mostrar todos (${g.items.length}${mais})</button>`;
+    h+='</div>';}
+  const out=$("srOut");if(!out)return;out.innerHTML=h||`<div class="srHint">Nada encontrado para «${escH(q.trim())}».</div>`;
+  applyPriv();
+}
+// tocar: com ficheiro abre o documento; sem ficheiro (ou «ficha») abre o registo no ecrã certo
+function srGo(i,ev,ficha){
+  const it=srItems[i];if(!it)return;
+  if(it.file&&!ficha){
+    const w=window.open('','_blank'); // abrir já (no iPhone, depois de esperar, o Safari bloqueia)
+    sb.storage.from('comprovativos').createSignedUrl(it.file,300).then(({data,error})=>{
+      if(error){if(w)w.close();toast('Erro: '+error.message);return;}
+      const u=data.signedUrl+(it.pag?'#page='+it.pag:'');if(w)w.location=u;else window.open(u,'_blank');
+    });return;}
+  closeSheet();
+  Promise.resolve().then(ficha?it.ficha:it.go).catch(e=>toast('Não consegui abrir: '+(e.message||e)));
+}
+// abre «Lançamentos» na clínica e no mês certos (e acrescenta o mês se for mais antigo do que os 12 da lista)
+function srAbrirMes(cid,iso){
+  scope=(cid&&clinicById[cid])?cid:'geral';impClin=scope!=='geral'?clinicById[scope]:'';updateScopeLbl();
+  show('scrApp');go('Registos');
+  const ym=String(iso).slice(0,7);let el=document.querySelector(`#viewRegistos details.rgMonth[data-ym="${ym}"]`);
+  if(!el){const box=document.querySelector('#viewRegistos .card');if(!box)return;
+    box.insertAdjacentHTML('beforeend',`<details class="rgGroup rgMonth" data-ym="${ym}" ontoggle="if(this.open)loadRegistosMonth('${ym}',this)"><summary class="rgDay"><span class="chev">▸</span>${regMonthLabel(ym)}</summary><div class="rgMonthOut"><div class="empty">A carregar…</div></div></details>`);
+    el=box.lastElementChild;}
+  el.open=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),80);
+}
+const srCl=id=>id?(clinicById[id]||''):'';
+const srJ=(...a)=>a.filter(x=>x!=null&&x!=='').join(' · ');
+
+/* ---------- fontes ---------- */
+async function srPagamentos(words,pat,val){
+  const rows=await pgLoad(); // a área «A pagamento» já carrega tudo: filtra-se aqui
+  const EST={por_pagar:'por pagar',por_confirmar:'por confirmar',paga:'paga',credito:'nota de crédito',anulada:'anulada'};
+  const items=rows.filter(r=>(val!=null&&Math.abs(Math.abs(+r.total||0)-val)<0.005)||srHas([r.fornecedor,r.nif,r.tipo_doc,r.numero,r.atcud,r.ficheiro,r.notas,EST[r.estado],srCl(r.clinica_id),srDtTxt(r.data)].join(' '),words))
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))
+    .map(r=>({t:pgNome(r),s:srJ(r.numero||r.ficheiro,EST[r.estado]||r.estado,r.vencimento&&r.estado!=='paga'?'vence '+srDt(r.vencimento):'',r.pago_em?'paga a '+srDt(r.pago_em):''),v:r.total,d:r.data,file:r.doc_path||null,
+      go:()=>srAbrirPag(r.id),ficha:()=>srAbrirPag(r.id)}));
+  return {t:'Faturas a pagamento',items};
+}
+async function srAbrirPag(id){await pgLoad();const r=pgFind(id);openMod('pagar',r&&r.estado==='paga'?'Pagas':'A pagar');setTimeout(()=>pgEdit(id),250);}
+async function srFornecedores(words){
+  const rows=await pgLoadForn();
+  const items=rows.filter(f=>srHas([f.nome,f.nif,f.notas].join(' '),words))
+    .map(f=>({t:f.nome,s:srJ('NIF '+f.nif,f.prazo_dias!=null?'prazo '+f.prazo_dias+' dias':'',f.pagamento_auto?'débito direto':''),go:async()=>{openMod('pagar','Fornecedores');await pgLoad();setTimeout(()=>pgEditForn(f.nif),250);}}));
+  return {t:'Fornecedores',items};
+}
+async function srDocs(words,pat){
+  const fns=await fnLoad().catch(()=>[]);
+  const tipos=Object.entries(TIPO_LBL).filter(([k,l])=>words.some(w=>srNorm(l).includes(w))).map(([k])=>k);
+  const fnIds=(fns||[]).filter(f=>words.some(w=>w.length>=3&&srNorm(f.nome).includes(w))).map(f=>f.id);
+  const COLS='id,tipo,clinica_id,data,descricao,valor,path,filename';
+  const qs=[];
+  if(pat)qs.push(sb.from('caixa_docs').select(COLS).or(`descricao.ilike.${pat},filename.ilike.${pat}`).order('data',{ascending:false}).limit(300));
+  if(tipos.length)qs.push(sb.from('caixa_docs').select(COLS).in('tipo',tipos).order('data',{ascending:false}).limit(300));
+  for(const id of fnIds.slice(0,5))qs.push(sb.from('caixa_docs').select(COLS).eq('tipo','func_doc').like('path',`%/funcionarios/${id}/%`).limit(100));
+  const R=await Promise.all(qs);const by=new Map();
+  R.forEach(({data,error})=>{if(error)throw error;(data||[]).forEach(d=>by.set(d.id,d));});
+  const fnDe=d=>{const m=String(d.path||'').match(/\/funcionarios\/(\d+)\//);const f=m&&(fns||[]).find(x=>String(x.id)===m[1]);return f?f.nome:'';};
+  const items=[...by.values()].filter(d=>srHas([TIPO_LBL[d.tipo]||d.tipo,d.descricao,d.filename,srCl(d.clinica_id),fnDe(d),srDtTxt(d.data)].join(' '),words))
+    .sort((a,b)=>String(b.data).localeCompare(String(a.data)))
+    .map(d=>({t:(d.tipo==='extrato'?'Extrato '+(d.descricao||''):d.descricao)||TIPO_LBL[d.tipo]||d.filename,s:srJ(TIPO_LBL[d.tipo]||d.tipo,fnDe(d),srCl(d.clinica_id),d.filename),v:d.valor,d:d.data,file:d.path,
+      ficha:()=>srAbrirDoc(d,fnDe(d))}));
+  return {t:'Documentos',items,max:300};
+}
+function srAbrirDoc(d){
+  if(d.tipo==='extrato'){openMod('bancos','Extratos');return;}
+  const m=String(d.path||'').match(/\/funcionarios\/(\d+)\//);
+  if(d.tipo==='func_doc'&&m){openMod('ferias','Funcionários');fnLoad().then(()=>setTimeout(()=>fmEditFn(+m[1]),250));return;}
+  docsMes=String(d.data).slice(0,7);scope='geral';impClin='';updateScopeLbl();show('scrApp');go('Docs');
+}
+async function srBancos(words,pat,val){
+  const COLS='id,banco,data,descricao,valor,categoria,entidade,notas,clinica_id';const qs=[];
+  if(pat)qs.push(sb.from('caixa_bancos_mov').select(COLS).or(`descricao.ilike.${pat},entidade.ilike.${pat},notas.ilike.${pat}`).order('data',{ascending:false}).limit(300));
+  if(val!=null)qs.push(sb.from('caixa_bancos_mov').select(COLS).in('valor',[val,-val]).order('data',{ascending:false}).limit(100));
+  if(!qs.length)return null;
+  const R=await Promise.all(qs);const by=new Map();
+  R.forEach(({data,error})=>{if(error)throw error;(data||[]).forEach(m=>by.set(m.id,m));});
+  const items=[...by.values()].filter(m=>(val!=null&&Math.abs(Math.abs(+m.valor)-val)<0.005)||srHas([m.banco,m.descricao,m.entidade,m.notas,catN(m.categoria),srCl(m.clinica_id),srDtTxt(m.data)].join(' '),words))
+    .sort((a,b)=>String(b.data).localeCompare(String(a.data)))
+    .map(m=>({t:m.entidade||m.descricao,s:srJ(m.banco,m.entidade?m.descricao:'',catN(m.categoria)),v:m.valor,d:m.data,go:()=>srAbrirMov(m)}));
+  return {t:'Movimentos dos bancos',items,max:300};
+}
+async function srAbrirMov(m){
+  const ano=+String(m.data).slice(0,4);await bkRows(ano);
+  bkMes=String(m.data).slice(0,7);bkF.de='';bkF.ate='';bkF.q='';bkF.banco='';bkF.tipo='';bkF.so=false;bkScope='geral';
+  openMod('bancos','Movimentos');setTimeout(()=>bkEdit(m.id),350);
+}
+async function srFuncionarios(words){
+  const rows=await fnLoad();
+  const items=rows.filter(f=>srHas([f.nome,f.nif,f.niss,f.funcao,f.email,f.telefone,f.tipo_contrato,srCl(f.clinica_id),f.ativo?'':'inativo saiu'].join(' '),words))
+    .map(f=>({t:f.nome,s:srJ(f.funcao,srCl(f.clinica_id)||'as duas clínicas',f.ativo?'':'já não trabalha'),go:()=>{openMod('ferias','Funcionários');setTimeout(()=>fmEditFn(f.id),250);}}));
+  return {t:'Funcionários',items};
+}
+async function srRecibos(words){
+  const [fns,{data,error}]=await Promise.all([fnLoad(),sb.from('caixa_recibos_venc').select('id,funcionario_id,ano,mes,tipo,liquido,doc_path,doc_pagina').order('ano',{ascending:false}).order('mes',{ascending:false}).limit(3000)]);
+  if(error)throw error;
+  const nome=id=>{const f=fns.find(x=>x.id===id);return f?f.nome:'';};
+  const items=(data||[]).map(r=>({r,n:nome(r.funcionario_id),per:(srMesN[r.mes-1]||'')+' '+r.ano}))
+    .filter(x=>srHas(['recibo vencimento ordenado salario',x.n,x.per,String(x.r.mes).padStart(2,"0")+'/'+x.r.ano,x.r.tipo].join(' '),words))
+    .map(({r,n,per})=>({t:n||'Recibo',s:srJ('Recibo de vencimento',per,r.tipo!=='Mensal'?r.tipo:''),v:r.liquido,file:r.doc_path||null,pag:r.doc_pagina||1,
+      go:()=>srAbrirRecibo(r.id),ficha:()=>srAbrirRecibo(r.id)}));
+  return {t:'Recibos de vencimento',items};
+}
+function srAbrirRecibo(id){openMod('ferias','Recibos de vencimento');setTimeout(()=>rvVer(id),300);}
+async function srPacientes(words){
+  if(words.join('').length<3)return null;
+  const termo=words.join(' ');let rows=null;
+  // 1.º a função do servidor (pesquisa_global.sql); se ainda não existir, procura nas folhas dos últimos 12 meses
+  try{const {data,error}=await sb.rpc('caixa_pesquisa_pacientes',{termo,limite:200});if(!error&&Array.isArray(data))rows=data;}catch(e){}
+  if(!rows){
+    if(!srCache.folhas){const hj=new Date();srCache.folhas=await fetchRange('caixa_folhas','id,clinica_id,data,linhas','data',isoD(new Date(hj.getFullYear()-1,hj.getMonth(),1)),isoD(hj));}
+    rows=[];for(const f of srCache.folhas){for(const l of (Array.isArray(f.linhas)?f.linhas:[])){if(l&&srHas(l.nome,words))rows.push({folha_id:f.id,clinica_id:f.clinica_id,data:f.data,nome:l.nome,valor:l.valor,meio:l.meio});}}
+    rows.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  }
+  const items=rows.filter(x=>srHas(x.nome,words)).map(x=>({t:titleCase(String(x.nome||'')),s:srJ('Folha de caixa',srCl(x.clinica_id),MEIO_LBL[x.meio]||x.meio),v:x.valor,d:x.data,go:()=>srAbrirMes(x.clinica_id,x.data)}));
+  return {t:'Pacientes (folhas de caixa)',items,max:200};
+}
+async function srLiquidacoes(words,pat){
+  if(!pat||!/\d/.test(words.join('')))return null; // só faz sentido com números (ex.: FRP2026/123)
+  const {data,error}=await sb.from('caixa_liquidacoes').select('id,clinica_id,data_liq,documento_ref,meio,valor').ilike('documento_ref',pat).order('data_liq',{ascending:false}).limit(100);
+  if(error)throw error;
+  const items=(data||[]).filter(l=>srHas([l.documento_ref,srCl(l.clinica_id),MEIO_LBL[l.meio]].join(' '),words))
+    .map(l=>({t:l.documento_ref,s:srJ('Recibo/fatura emitido',srCl(l.clinica_id),MEIO_LBL[l.meio]||l.meio),v:l.valor,d:l.data_liq,go:()=>srAbrirMes(l.clinica_id,l.data_liq)}));
+  return {t:'Recibos e faturas emitidos',items,max:100};
+}
+async function srLancamentos(words,pat){
+  if(!pat)return null;
+  const CAT={venda_bens:'Venda de bens',cheque_dentista:'Cheque-dentista',externo:'Externo'};
+  const [E,D,R]=await Promise.all([
+    sb.from('caixa_extra').select('id,categoria,clinica_id,data,valor_recebido,valor_faturado,descricao,documento_ref').or(`descricao.ilike.${pat},documento_ref.ilike.${pat}`).order('data',{ascending:false}).limit(100),
+    sb.from('caixa_depositos').select('id,clinica_id,data,valor,meio,descricao').ilike('descricao',pat).order('data',{ascending:false}).limit(100),
+    sb.from('caixa_recebimentos').select('id,clinica_id,data_valor,valor,meio,descricao').ilike('descricao',pat).order('data_valor',{ascending:false}).limit(100)]);
+  const items=[];
+  if(!E.error)(E.data||[]).filter(x=>srHas([CAT[x.categoria]||x.categoria,x.descricao,x.documento_ref,srCl(x.clinica_id)].join(' '),words)).forEach(x=>items.push({t:x.descricao||x.documento_ref||CAT[x.categoria]||x.categoria,s:srJ(CAT[x.categoria]||x.categoria,x.documento_ref,srCl(x.clinica_id)),v:x.valor_recebido??x.valor_faturado,d:x.data,go:()=>srAbrirMes(x.clinica_id,x.data)}));
+  if(!D.error)(D.data||[]).filter(x=>srHas(['deposito',x.descricao,srCl(x.clinica_id)].join(' '),words)).forEach(x=>items.push({t:x.descricao||'Depósito',s:srJ('Depósito',srCl(x.clinica_id)),v:x.valor,d:x.data,go:()=>srAbrirMes(x.clinica_id,x.data)}));
+  if(!R.error)(R.data||[]).filter(x=>srHas(['recebimento',x.descricao,srCl(x.clinica_id)].join(' '),words)).forEach(x=>items.push({t:x.descricao||'Recebimento',s:srJ('Recebimento',MEIO_LBL[x.meio]||x.meio,srCl(x.clinica_id)),v:x.valor,d:x.data_valor,go:()=>srAbrirMes(x.clinica_id,x.data_valor)}));
+  items.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  return {t:'Lançamentos',items};
+}
+async function srMedicos(words){
+  if(!medicos||!medicos.length)await ensureMedicos().catch(()=>{});
+  const items=(medicos||[]).filter(m=>srHas([m.nome,'medico medica dr dra',srCl(m.clinica_id)].join(' '),words))
+    .map(m=>({t:m.nome,s:srJ('Médico',srCl(m.clinica_id)),go:()=>{scope='geral';impClin='';updateScopeLbl();show('scrApp');medSel=m.id;go('Médicos');}}));
+  return {t:'Médicos',items};
+}
+// atalho no computador: ⌘K / Ctrl+K abre a pesquisa
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){const dentro=['scrApp','scrHome','scrHub','scrMod'].some(s=>!$(s).classList.contains('hidden'));if(dentro){e.preventDefault();srOpen();}}});
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
