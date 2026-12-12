@@ -359,12 +359,23 @@
   .srHead{position:sticky;top:0;z-index:2;background:var(--surface);padding-bottom:4px}
   .srHead input{font-size:16px;flex:1;-webkit-appearance:none;appearance:none;height:44px;line-height:20px;padding-top:0;padding-bottom:0}
   .srHead input::-webkit-search-decoration{-webkit-appearance:none}
-  .sheetBg:has(.srSheet) .srSheet{max-height:100%}
+  /* iPhone: a pesquisa começa abaixo da barra de estado (relógio/bateria); antes a regra geral .sheet apagava este espaço */
+  .sheetBg:has(.srSheet){padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  .sheetBg:has(.srSheet) .srSheet{max-height:100%;padding-top:14px}
   .srX{flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
   .sheetBg:has(.srSheet){align-items:flex-start}
   .srSheet{border-radius:0 0 18px 18px;min-height:50vh;padding-top:calc(14px + env(safe-area-inset-top))}
   @media (min-width:700px){.sheetBg:has(.srSheet){padding-top:6vh}.srSheet{border-radius:18px;max-height:86vh;max-width:640px}}
   .srOut{margin-top:12px}
+  /* telemóvel (pedido do Carlos 11/12): caixa de pesquisa EM BAIXO, por baixo do texto e dos resultados, logo acima do teclado */
+  @media (max-width:699px){
+    .sheetBg:has(.srSheet){align-items:flex-end;padding-top:env(safe-area-inset-top)}
+    .sheetBg:has(.srSheet) .srSheet{position:relative;display:flex;flex-direction:column;height:100%;max-height:100%;min-height:0;overflow:hidden;
+      border-radius:18px 18px 0 0;padding:46px 16px calc(10px + env(safe-area-inset-bottom))}
+    .srSheet .sheetEye{position:absolute;top:8px;right:12px;margin:0;float:none}
+    .srSheet .srOut{order:1;flex:1;min-height:0;overflow:auto;margin-top:0;-webkit-overflow-scrolling:touch}
+    .srSheet .srHead{order:2;position:static;margin-top:10px;padding:10px 0 0;border-top:1px solid var(--line)}
+  }
   .srHint{font-size:13px;color:var(--muted);line-height:1.5;padding:6px 2px}
   .srGrp{margin-top:14px}
   .srGT{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;padding:0 2px 4px;border-bottom:1px solid var(--line)}
