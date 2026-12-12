@@ -135,7 +135,8 @@
 
   /* ===== privacidade: valores desfocados até tocar no olho ===== */
   td:not(:first-child),.chip .big,.kpi .v,.hc-val b,.ctip .r i{transition:filter .2s}
-  body.priv td:not(:first-child),body.priv .chip .big,body.priv .kpi .v,body.priv .hc-val b,body.priv .ctip .r i{filter:blur(8px);user-select:none;-webkit-user-select:none}
+  body.priv td:not(:first-child),body.priv td:not(:first-child) *{color:transparent!important;text-shadow:0 0 8px var(--ink);-webkit-user-select:none;user-select:none}
+  body.priv .chip .big,body.priv .kpi .v,body.priv .hc-val b,body.priv .ctip .r i{filter:blur(8px);user-select:none;-webkit-user-select:none}
   .eyeBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
   .eyeBtn svg{width:19px;height:19px}.eyeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .eyeBtn.sm{width:32px;height:32px}.eyeBtn.sm svg{width:16px;height:16px}
@@ -408,6 +409,11 @@
   /* privacidade nos dados pessoais e movimentos */
   .pv{transition:filter .2s}
   body.priv .pv,body.priv .bkRow .v{filter:blur(6px);user-select:none;-webkit-user-select:none}
+  /* v12/12 v2: nas tabelas (ex.: recibos de vencimento, 100+ valores) o desfoque com filter cria uma camada por célula e o iPhone
+     ficava sem memória («Um problema ocorreu repetidamente»). Aqui o valor esconde-se com sombra de texto, que não cria camadas. */
+  body.priv table .pv,body.priv td.pv,body.priv td *{filter:none;transition:none;color:transparent!important;text-shadow:0 0 8px var(--ink)}
+  body.priv table a.pv{text-decoration:none}
+  table .pv{transition:none}
   /* mapa de férias */
   .fmWrap{overflow-x:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
   table.fm{border-collapse:separate;border-spacing:2px;font-size:11px;margin:0;width:auto}
