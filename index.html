@@ -4240,7 +4240,7 @@ async function xdBizdocs(sc,k,id){const d=(XD[sc+':'+k]||[]).find(x=>x.id===id);
   XD_BZ[id]={estado:'pedido'};xdRender(sc,k);toast('Pedido registado: segue para o Bizdocs em breve');}
 
 /* ---------- SEGUROS (separador em «Bancos e Seguros») ---------- */
-const SEG_RAMOS=['Multirriscos (recheio / edifício)','Responsabilidade civil profissional','Responsabilidade civil exploração','Acidentes de trabalho','Automóvel','Saúde','Vida','Outro'];
+const SEG_RAMOS=['Multirriscos (recheio / edifício)','Responsabilidade civil profissional','Responsabilidade civil exploração','Acidentes de trabalho','Acidentes pessoais','Automóvel','Saúde','Vida','Outro'];
 const SEG_PAG=['Anual','Semestral','Trimestral','Mensal'];
 let SEG=[];
 const segInfo=r=>{try{return JSON.parse(r.descricao||'{}')||{};}catch(e){return {};}};
@@ -4253,7 +4253,13 @@ async function bkSeguros(){
   await segLoad();const A=SEG.filter(r=>!r.i.inativa),I=SEG.filter(r=>r.i.inativa);
   const anual=r=>+r.valor||0, tot=A.reduce((a,r)=>a+anual(r),0);
   let pg={};try{const {data}=await sb.from('caixa_bancos_mov').select('data,valor,entidade,descricao').eq('categoria','seguros').order('data',{ascending:false}).limit(400);
-    A.forEach(r=>{const s=normTxt(r.i.seguradora||'').split(' ')[0];if(s.length<3)return;const m=(data||[]).find(x=>normTxt(x.entidade).includes(s)||normTxt(x.descricao).includes(s));if(m)pg[r.id]=m;});}catch(e){}
+    /* v13/12: cada apólice liga-se ao débito pela referência do mandato; sem referência, pelo nome da seguradora (excluindo os débitos já ligados por referência) */
+    const ref=x=>normTxt(x||'').replace(/[^a-z0-9]/g,''), M=SEG.map(r=>ref(r.i.mandato)).filter(m=>m.length>=6), ano=String(new Date().getFullYear());
+    A.forEach(r=>{const mr=ref(r.i.mandato);let L;
+      if(mr.length>=6)L=(data||[]).filter(x=>ref(x.descricao).includes(mr));
+      else{const s=normTxt(r.i.seguradora||'').split(' ')[0];if(s.length<3)return;L=(data||[]).filter(x=>(normTxt(x.entidade).includes(s)||normTxt(x.descricao).includes(s))&&!M.some(m=>ref(x.descricao).includes(m)));}
+      const ult=L.find(x=>+x.valor<0);if(!ult)return;const LA=L.filter(x=>String(x.data).startsWith(ano));
+      pg[r.id]={...ult,porRef:mr.length>=6,anoTot:-LA.reduce((a,x)=>a+(+x.valor||0),0),anoN:LA.filter(x=>+x.valor<0).length,ano};});}catch(e){}
   const card=r=>{const i=r.i;return `<div class="card wide segCard">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><h2 style="margin:0">${escH(i.ramo||'Seguro')}</h2>
       <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${escH([i.seguradora,i.apolice?'apólice '+i.apolice:'',r.clinica_id?clinicById[r.clinica_id]:'Ambas as clínicas'].filter(Boolean).join(' · '))}</div></div>
@@ -4261,7 +4267,7 @@ async function bkSeguros(){
     <div class="finKpi"><div><small>Prémio anual</small><b class="pv">${r.valor!=null?fmt(r.valor):'—'}</b></div><div><small>Pagamento</small><b>${escH(i.pagamento||'—')}</b><small>${i.dd?'débito direto':''}</small></div>
       <div><small>Próxima renovação</small><b>${fmtD(r.data)}</b></div>${i.mediador?`<div><small>Mediador</small><b style="font-size:13px">${escH(i.mediador)}</b></div>`:''}</div>
     ${segRenov(r)?`<div style="margin-top:8px">${segRenov(r)}</div>`:''}
-    ${pg[r.id]?`<div class="finOk">✓ Último débito no banco: <b>${fmtD(pg[r.id].data)}</b> · ${fmt(-pg[r.id].valor)} <span style="color:var(--muted)">(${escH(pg[r.id].descricao)})</span></div>`:''}
+    ${pg[r.id]?`<div class="finOk">✓ Último débito no banco: <b>${fmtD(pg[r.id].data)}</b> · <span class="pv">${fmt(-pg[r.id].valor)}</span> <span style="color:var(--muted)">(${escH(pg[r.id].descricao)})</span>${pg[r.id].anoN?`<br><span style="color:var(--muted)">Pago em ${pg[r.id].ano}: <b class="pv">${fmt(pg[r.id].anoTot)}</b> em ${pg[r.id].anoN} débito${pg[r.id].anoN===1?'':'s'}${pg[r.id].porRef?'':' · ligado pelo nome da seguradora'}</span>`:''}</div>`:(i.mandato?`<div style="font-size:12px;color:var(--muted);margin-top:8px">Ainda sem débito no banco com a referência ${escH(i.mandato)}.</div>`:'')}
     ${i.notas?`<div style="font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap">${escH(i.notas)}</div>`:''}
     ${xdBox('seg',r.id)}</div>`;};
   $('modBody').innerHTML=`<div class="card wide"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="finKpi" style="margin:0;flex:1"><div><small>Apólices em vigor</small><b>${A.length}</b></div><div><small>Prémios por ano</small><b class="pv">${fmt(tot)}</b></div></div>
@@ -4283,6 +4289,8 @@ function segEdit(id){const r=id?SEG.find(x=>x.id===id):{i:{pagamento:'Anual'}};i
       <div><label class="fld">Próxima renovação</label><input class="fld-in" type="date" id="sgDt" value="${r.data||''}"></div></div>
     <div class="grid2"><div><label class="fld">Pagamento</label><select class="fld-in" id="sgPag">${o(SEG_PAG,i.pagamento)}</select></div>
       <div><label class="fld">&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sgDD"${i.dd?' checked':''}> débito direto</label></div></div>
+    <label class="fld">Referência do débito no banco</label><input class="fld-in" id="sgMand" value="${escH(i.mandato||'')}" placeholder="n.º do mandato, como aparece no extrato (ex.: 041000785963)">
+    <div style="font-size:11.5px;color:var(--muted);margin-top:3px">Vem no aviso de débito da seguradora. Serve para ligar a apólice ao débito certo quando há várias da mesma seguradora.</div>
     <label class="fld">Notas</label><textarea class="fld-in" id="sgNot" rows="3" style="font:inherit" placeholder="coberturas, capital, contactos…">${escH(i.notas||'')}</textarea>
     ${id?`<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="sgIna"${i.inativa?' checked':''}> anulada / já não está em vigor</label>`:''}
     <div id="sgErr" style="font-size:12.5px;color:var(--danger);margin-top:6px"></div>
@@ -4292,7 +4300,7 @@ async function segGuardar(id){
   const seg=$('sgSeg').value.trim(),v=$('sgVal').value.trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');
   if(!seg){$('sgErr').textContent='Indica a seguradora.';return;}
   if(v&&isNaN(+v)){$('sgErr').textContent='Prémio inválido.';return;}
-  const info={ramo:$('sgRamo').value,seguradora:seg,apolice:$('sgAp').value.trim(),mediador:$('sgMed').value.trim(),pagamento:$('sgPag').value,dd:$('sgDD').checked,notas:$('sgNot').value.trim()};
+  const info={ramo:$('sgRamo').value,seguradora:seg,apolice:$('sgAp').value.trim(),mediador:$('sgMed').value.trim(),pagamento:$('sgPag').value,dd:$('sgDD').checked,mandato:$('sgMand').value.trim(),notas:$('sgNot').value.trim()};
   if($('sgIna')&&$('sgIna').checked)info.inativa=true;
   const row={tipo:'seguro',clinica_id:$('sgCl').value||null,data:$('sgDt').value||todayISO(),valor:v?+v:null,descricao:JSON.stringify(info),filename:seg,path:''};
   const q=id?sb.from('caixa_docs').update(row).eq('id',id):sb.from('caixa_docs').insert(row);
