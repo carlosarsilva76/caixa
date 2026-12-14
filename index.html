@@ -3524,7 +3524,9 @@ async function fmDelFn(id){const f=fnCache.find(x=>x.id===id);
 /* =====================================================================
    v02/12 (b) — A pagamento: faturas postas na pasta «Documentos a Pagamento»
    ===================================================================== */
-let pgRows=null, pgForn=null, pgAnoPagas=new Date().getFullYear(), pgQ='';
+let pgRows=null, pgForn=null, pgAnoPagas=new Date().getFullYear(), pgQ='', pgSoPorLancar=false;
+// pagas, enviadas ao Bizdocs há mais de 60 dias e ainda não lançadas pela contabilidade (só conta depois de o script do Mac ter marcado alguma como lançada)
+const PG_POR_LANCAR=r=>r.estado==='paga'&&r.bizdocs_em&&!r.lancada_em&&(Date.now()-new Date(r.bizdocs_em).getTime())>60*864e5;
 const PG_EST={por_pagar:'por pagar',por_confirmar:'por confirmar',paga:'paga',credito:'nota de crédito',anulada:'anulada'};
 const pgHoje=()=>isoD(new Date());
 function pgDias(v){if(!v)return null;const a=new Date(v+'T00:00:00'),h=new Date(pgHoje()+'T00:00:00');return Math.round((a-h)/864e5);}
@@ -3560,6 +3562,7 @@ function pgLinha(r,pagas){
   else if(r.bizdocs_info&&/^já/.test(r.bizdocs_info))tags.push('<span class="tag">já estava no Bizdocs</span>');
   else if(!r.bizdocs_em&&r.estado==='por_confirmar'&&r.sha1)tags.push('<span class="tag warn">Bizdocs à espera</span>');
   else if(!r.bizdocs_em&&r.estado!=='anulada'&&r.sha1)tags.push('<span class="tag">a enviar ao Bizdocs</span>');
+  if(r.lancada_em)tags.push(`<span class="tag ok" title="Lançada pela contabilidade a ${r.lancada_em.split('-').reverse().join('/')}${r.lancada_num?' · lançamento '+escH(r.lancada_num):''}">Lançada ${dm(r.lancada_em)}</span>`);
   if(pagas&&r.pago_como===PG_PESSOAL)tags.push('<span class="tag warn">a acertar</span>');
   if(r.clinica_id)tags.push(`<span class="tag">${escH(clinicById[r.clinica_id]||'')}</span>`);
   const left=pagas?`<div class="pgPaid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div class="l">${r.pago_em?dm(r.pago_em):''}</div></div>`:pgRelogio(d);
@@ -3596,13 +3599,18 @@ async function pgAPagar(){
   lbAviso(rows);
 }
 async function pgPagas(){
-  const rows=(await pgLoad(true)).filter(r=>r.estado==='paga'&&String(r.pago_em||r.data||'').slice(0,4)===String(pgAnoPagas)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||''));
+  const all=await pgLoad(true);
+  const temLanc=all.some(r=>r.lancada_em), porLanc=temLanc?all.filter(PG_POR_LANCAR):[];
+  if(!porLanc.length)pgSoPorLancar=false;
+  const rows=(pgSoPorLancar?porLanc:all.filter(r=>r.estado==='paga'&&String(r.pago_em||r.data||'').slice(0,4)===String(pgAnoPagas))).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||''));
   const porMes={};rows.forEach(r=>{const k=(r.pago_em||r.data||'').slice(0,7);(porMes[k]=porMes[k]||[]).push(r);});
   const anos=[...new Set([new Date().getFullYear(),...(pgRows||[]).filter(r=>r.estado==='paga').map(r=>+String(r.pago_em||r.data).slice(0,4))])].sort((a,b)=>b-a);
   $('modBody').innerHTML=`<div class="card wide"><div class="bkFilters"><select onchange="pgAnoPagas=+this.value;renderMod()">${anos.map(a=>`<option${a===pgAnoPagas?' selected':''}>${a}</option>`).join('')}</select>
     <span style="font-size:13px;color:var(--muted)">${rows.length} paga${rows.length===1?'':'s'} · <b class="pv" style="color:var(--ink)">${fmt(rows.reduce((s,r)=>s+(+r.total||0),0))}</b></span></div>
     ${(()=>{const pes=(pgRows||[]).filter(r=>r.estado==='paga'&&r.pago_como===PG_PESSOAL);return pes.length?`<div class="pgPes"><div><b>Pago com a conta pessoal — falta acertar</b><br><span>${pes.length} documento${pes.length===1?'':'s'} (todos os anos)</span></div><div class="v pv">${fmt(pes.reduce((a,r)=>a+(+r.total||0),0))}</div>
       <button class="btn sec" onclick="pgAcertar()">Já acertei</button></div>`:'';})()}
+    ${porLanc.length?`<div class="pgPes"><div><b>${pgSoPorLancar?'A mostrar só as pagas ainda não lançadas pela contabilidade':'Pagas e ainda não lançadas pela contabilidade'}</b><br><span>${porLanc.length} documento${porLanc.length===1?'':'s'} enviado${porLanc.length===1?'':'s'} ao Bizdocs há mais de 60 dias (todos os anos)</span></div><div class="v pv">${fmt(porLanc.reduce((a,r)=>a+(+r.total||0),0))}</div>
+      <button class="btn sec" onclick="pgSoPorLancar=!pgSoPorLancar;renderMod()">${pgSoPorLancar?'Mostrar todas':'Ver quais'}</button></div>`:''}
     ${Object.keys(porMes).sort().reverse().map(k=>`<div class="pgGrp">${k?MESES_PT[+k.slice(5,7)-1]+' '+k.slice(0,4):'Sem data'} <span class="pv">${fmt(porMes[k].reduce((s,r)=>s+(+r.total||0),0))}</span></div>${porMes[k].map(r=>pgLinha(r,true)).join('')}`).join('')||'<div class="empty">Ainda não há faturas pagas neste ano.</div>'}
   </div>`;
 }
@@ -3641,7 +3649,7 @@ function pgEdit(id){
   const r=pgFind(id);if(!r)return;const d=pgDias(r.vencimento);const ativa=PG_ATIVAS(r);
   openSheet(`<h3>${escH(pgNome(r))}</h3><div class="sub">${escH(r.ficheiro||'')}${r.nif?' · NIF '+escH(r.nif):''}${r.tipo_doc?' · '+escH(r.tipo_doc):''}<br>
       ${ativa&&r.vencimento?`<b style="color:var(--${d<0?'danger':d<=7?'warn':'gain'})">${d<0?`Atrasada há ${-d} dia${d===-1?'':'s'}`:d===0?'Vence hoje':`Faltam ${d} dia${d===1?'':'s'}`}</b> · `:''}Estado: ${PG_EST[r.estado]||r.estado}${r.pago_em?' a '+dm(r.pago_em)+'/'+r.pago_em.slice(0,4):''}${r.pago_como?' ('+escH(r.pago_como)+')':''}</div>
-    <div class="sub">Bizdocs: ${r.bizdocs_info?escH(r.bizdocs_info):r.bizdocs_em?'enviada a '+new Date(r.bizdocs_em).toLocaleDateString('pt-PT'):r.sha1&&r.estado==='por_confirmar'?'à espera — só segue depois de confirmares os dados (Confirmar e guardar)':r.sha1?'vai ser enviada nos próximos minutos':'não enviada (documento juntado à mão)'}</div>
+    <div class="sub">Bizdocs: ${r.bizdocs_info?escH(r.bizdocs_info):r.bizdocs_em?'enviada a '+new Date(r.bizdocs_em).toLocaleDateString('pt-PT'):r.sha1&&r.estado==='por_confirmar'?'à espera — só segue depois de confirmares os dados (Confirmar e guardar)':r.sha1?'vai ser enviada nos próximos minutos':'não enviada (documento juntado à mão)'}${r.lancada_em?` · <b style="color:var(--gain)">lançada pela contabilidade a ${r.lancada_em.split('-').reverse().join('/')}</b>${r.lancada_num?' (lançamento '+escH(r.lancada_num)+')':''}`:''}</div>
     ${r.aviso?`<div class="warnBox" style="margin-top:6px">${escH(r.aviso)}</div>`:''}
     ${r.doc_path?`<button class="btn sec" style="margin-top:10px" onclick="pgAbrir(${r.id})">Ver documento</button>`:''}
     <div class="grid2"><div><label class="fld">Fornecedor</label><input class="fld-in" id="peForn" value="${escH(r.fornecedor||'')}"></div>
