@@ -238,6 +238,11 @@
   .hubSq.fer{background:linear-gradient(145deg,#e08a2c,#9a4510)}
   .hubSq.pag{background:linear-gradient(145deg,#7a4fc9,#33195e)}
   .finHubBox{max-width:900px;margin:12px auto 0}
+  .finHub.arqHub{background:linear-gradient(145deg,#4b6478,#1f2c38);padding:10px 16px}.finHub.arqHub .sq-ic{width:38px;height:38px}
+  .arqGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .arqFolder{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit}
+  .arqFolder:hover{border-color:var(--accent)}.arqFolder .arqFi{font-size:24px}.arqFolder small{color:var(--muted);font-size:12px}.arqFolder.nova{border-style:dashed;color:var(--accent)}
+  .arqRow{font-size:13px}.arqRow .xdFn{font-size:11.5px;color:var(--muted)}
   .finHub{width:100%;border:none;border-radius:22px;padding:14px 16px;color:#fff;text-align:left;cursor:pointer;background:linear-gradient(145deg,#2f5d8a,#14263d);box-shadow:0 6px 18px rgba(7,28,40,.16);display:block}
   .finHub:hover{box-shadow:0 10px 26px rgba(7,28,40,.26)}.finHub:active{transform:scale(.99)}
   .finHub .finTop{display:flex;gap:12px;align-items:center}
@@ -2716,6 +2721,7 @@ const noTable=e=>{const m=String(e&&(e.message||e.code||e)||'');return /does not
 function sqlFaltaCard(){return `<div class="card wide"><h2>Falta ativar esta área</h2><div class="warnBox">É preciso correr uma vez o ficheiro <b>${MOD==='pagar'?'pagamentos.sql':'bancos_ferias.sql'}</b> no Supabase (SQL Editor → colar tudo → Run). Depois volta a abrir esta área.</div></div>`;}
 
 const HUB_IC={
+  arq:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7l-2-2.5H5a2 2 0 0 0-2 2z"/><path d="M8 13.5h8"/></svg>',
   reg:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h12v18.4l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></svg>',
   bnk:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 10 4.5 17.5 9"/><path d="M3.8 9h12.4"/><path d="M5.5 11.5v5M8.6 11.5v5M11.7 11.5v3"/><path d="M3 19h9"/><path d="M18 12.2l3.5 1.3v2.6c0 2.4-1.5 4-3.5 4.9-2-.9-3.5-2.5-3.5-4.9v-2.6z"/><path d="m16.6 16.3 1 1 1.9-2"/></svg>',
   fer:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5v-1.2A5.3 5.3 0 0 1 7.8 14h2.4a5.3 5.3 0 0 1 5.3 5.3v1.2"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.2a5.3 5.3 0 0 1 3.5 5v1.3"/></svg>',
@@ -2730,7 +2736,7 @@ function renderHub(){
     ${hubSq('bnk','Bancos e Seguros','extratos, despesas, balanço, apólices',"openMod('bancos')",'hsBnk','<span class="hubBadge r hidden" id="exBadge"></span>')}
     ${hubSq('fer','Funcionários','fichas, recibos de vencimento e mapa de férias',"openMod('ferias')",'hsFer')}
     ${hubSq('pag','A pagamento','faturas e documentos por pagar',"openMod('pagar')",'hsPag','<span class="hubBadge r hidden" id="pgBadgeR"></span><span class="hubBadge g hidden" id="pgBadgeG"></span>')}
-  </div><div id="finHub" class="finHubBox"></div><div class="hubList" id="hubList"></div>`;
+  </div><div id="finHub" class="finHubBox"></div><div id="arqHubBox" class="finHubBox"></div><div class="hubList" id="hubList"></div>`;
   loadHubStats();
 }
 function goHub(){closeSheet();renderHub();show('scrHub');window.scrollTo(0,0);}
@@ -2773,13 +2779,14 @@ async function loadHubStats(){
   lbHub();
   exHub();
   finHub();
+  arqHub().catch(e=>console.warn('arquivo',e));
 }
 
 /* ---------- ecrã das áreas (Bancos / Férias) ---------- */
 let MOD='', MTAB='';
-const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Seguros','Estatísticas','Regras'],ferias:['Funcionários','Recibos de vencimento','Mapa de férias','Resumo das férias'],fin:['Em vigor','Terminados'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores']};
+const MOD_TABS={bancos:['Balanço','Movimentos','Importar','Extratos','Seguros','Estatísticas','Regras'],ferias:['Funcionários','Recibos de vencimento','Mapa de férias','Resumo das férias'],fin:['Em vigor','Terminados'],pagar:['A pagar','Faturas em falta','Pagas','Fornecedores'],arq:['Entrada','Pastas']};
 function openMod(m,tab){MOD=m;MTAB=tab||MOD_TABS[m][0];
-  $('modTitle').textContent={bancos:'Bancos e Seguros',ferias:'Funcionários',pagar:'A pagamento',fin:'Financiamentos'}[m];
+  $('modTitle').textContent={bancos:'Bancos e Seguros',ferias:'Funcionários',pagar:'A pagamento',fin:'Financiamentos',arq:'Arquivo'}[m];
   show('scrMod');renderMod();}
 function setMTab(t){MTAB=t;renderMod();}
 function renderMod(){
@@ -2789,6 +2796,7 @@ function renderMod(){
   const fn=MOD==='bancos'?{Balanço:bkBalanco,Movimentos:bkMovimentos,Importar:bkImportar,Extratos:bkExtratos,Seguros:bkSeguros,Estatísticas:bkStats,Regras:bkRegras}[MTAB]
                         :MOD==='pagar'?{'A pagar':pgAPagar,'Faturas em falta':pgFaltaFat,Pagas:pgPagas,Fornecedores:pgFornecedores}[MTAB]
                         :MOD==='fin'?{'Em vigor':finEmVigor,Terminados:finTerminados}[MTAB]
+                        :MOD==='arq'?{Entrada:arqEntrada,Pastas:arqPastas}[MTAB]
                         :{'Mapa de férias':fmMapa,Funcionários:fmFuncionarios,'Recibos de vencimento':fmRecibos,'Resumo das férias':fmResumo}[MTAB];
   Promise.resolve().then(fn).catch(e=>{console.error(e);$('modBody').innerHTML=noTable(e)?sqlFaltaCard():`<div class="card wide"><div class="warnBox">Erro: ${escH(e.message||e)}</div></div>`;});
 }
@@ -3541,10 +3549,11 @@ const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numer
 const PG_PESSOAL='Conta pessoal (a acertar)', PG_ACERTADO='Conta pessoal (acertado)';
 const PG_ATIVAS=r=>r.estado==='por_pagar'||r.estado==='por_confirmar';
 const PG_ANEXO=r=>/^(recibo|anexo) da fatura/.test(r.pago_como||'');
+const PG_ARQ=r=>/^arquivado/.test(r.pago_como||'');   // não era fatura: foi para o Arquivo
 async function pgLoad(force){
   if(pgRows&&!force)return pgRows;
   const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('caixa_pagamentos').select('*').order('vencimento',{ascending:true}).range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break;}
-  return pgRows=out;
+  return pgRows=out.filter(r=>!PG_ARQ(r));
 }
 async function pgLoadForn(force){if(pgForn&&!force)return pgForn;const {data,error}=await sb.from('caixa_fornecedores').select('*').order('nome');if(error)throw error;return pgForn=data||[];}
 function pgNome(r){return r.fornecedor||(r.nif?'NIF '+r.nif:r.ficheiro||'Documento');}
@@ -3669,6 +3678,7 @@ function pgEdit(id){
         <button class="btn" style="margin-top:10px;background:var(--gain)" onclick="pgPagar(${r.id})">✓ Paga</button></div>`
       :`<button class="btn sec" style="margin-top:12px" onclick="pgReabrir(${r.id})">Voltar a pôr «a pagamento»</button>`}
     ${!PG_ANEXO(r)&&r.estado!=='anulada'&&r.estado!=='credito'?`<button class="btn sec" style="margin-top:10px" onclick="pgAnexo(${r.id})">📎 É recibo / anexo de outra fatura</button>`:''}
+    ${r.doc_path&&r.estado!=='anulada'&&r.estado!=='paga'&&r.estado!=='credito'?`<button class="btn sec" style="margin-top:10px" onclick="arqSheet('pg',${r.id})">📁 Não é fatura: arquivar em…</button>`:''}
     <div class="btns"><button class="btn danger" onclick="pgAnular(${r.id})">${r.estado==='anulada'?'Apagar de vez':'Anular'}</button><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="pgSave(${r.id})">${r.estado==='por_confirmar'?'Confirmar e guardar':'Guardar'}</button></div>`);
   if(ativa)pgSugerirMov(r);
 }
@@ -4186,7 +4196,7 @@ async function finClassificar(fid){
      (conta da Dentalsaúde, como a pasta Enviar_Bizdocs), regista no caixa_bizdocs (uma só vez) e muda para 'bizdocs_enviado'
      ou 'bizdocs_erro'; o resultado fica em filename.
    ===================================================================== */
-const XD_TIPOS_NAO_COMPROV='(extrato,func_doc,fin_doc,seg_doc,seguro,bizdocs_pedido,bizdocs_enviado,bizdocs_erro)';
+const XD_TIPOS_NAO_COMPROV='(extrato,func_doc,fin_doc,seg_doc,seguro,arq_doc,arq_entrada,arq_pasta,bizdocs_pedido,bizdocs_enviado,bizdocs_erro)';
 const XD_CFG={fin:{tipo:'fin_doc',pasta:'financiamentos',cats:['Contrato','Plano de prestações','Seguro','Aditamento','Declaração / distrate','Outro']},
               seg:{tipo:'seg_doc',pasta:'seguros',cats:['Apólice','Condições particulares','Condições gerais','Recibo','Carta verde / certificado','Participação de sinistro','Outro']}};
 const XD={};               // docs por caixa  ('fin:12' → [...])
@@ -4246,6 +4256,207 @@ async function xdBizdocs(sc,k,id){const d=(XD[sc+':'+k]||[]).find(x=>x.id===id);
   const {error}=await sb.from('caixa_docs').insert({tipo:'bizdocs_pedido',clinica_id:null,data:todayISO(),descricao:id,path:d.path,filename:d.filename,mime:null});
   if(error){toast('Erro: '+error.message);return;}
   XD_BZ[id]={estado:'pedido'};xdRender(sc,k);toast('Pedido registado: segue para o Bizdocs em breve');}
+
+/* =====================================================================
+   v18/12 — ARQUIVO (tabela caixa_docs + pasta privada, sem mudar o esquema)
+   - pasta:               tipo 'arq_pasta', path '' · descricao = JSON {nome, slug, por_clinica, palavras[], cats[]}
+   - documento arquivado: tipo 'arq_doc',     path <uid>/arquivo/<slug>/<id>_<ficheiro> · descricao = descrição
+   - na caixa de entrada: tipo 'arq_entrada', path <uid>/arquivo/_entrada/<id>_<ficheiro>
+   O automatismo do Mac lê a pasta Dropbox «Dentalsaúde Lda/Arquivo/00 Entrada», arquiva sozinho o que uma pasta
+   reconhece (palavras) e mantém no Dropbox uma cópia arrumada: Arquivo/<Pasta>/<Clínica>/.
+   ===================================================================== */
+const ARQ_URB={nome:'Urbaser',slug:'urbaser',por_clinica:true,palavras:['urbaser|ambimed|503593427','dosimetr'],
+  cats:['Guia de envio de dosímetros','Relatório trimestral de dosimetria','Outro']};
+let ARQ_P=[], ARQ_E=[], ARQ_D=[], arqSel=null, arqQ='', arqCtx=null;
+const arqInfo=r=>{try{return JSON.parse(r.descricao||'{}')||{};}catch(e){return {};}};
+const arqSlug=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'pasta';
+const arqSafe=n=>String(n||'documento').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_');
+const arqSlugDe=path=>(String(path||'').split('/')[2]||'');
+const arqStem=f=>String(f||'').replace(/\.[a-z0-9]{1,5}$/i,'');
+const arqPasta=slug=>ARQ_P.find(p=>p.slug===slug);
+async function arqLoadPastas(){
+  const {data,error}=await sb.from('caixa_docs').select('id,descricao').eq('tipo','arq_pasta');if(error)throw error;
+  ARQ_P=(data||[]).map(r=>({...arqInfo(r),id:r.id})).filter(p=>p.slug);
+  if(!ARQ_P.length){const {data:n,error:e2}=await sb.from('caixa_docs').insert({tipo:'arq_pasta',clinica_id:null,data:todayISO(),descricao:JSON.stringify(ARQ_URB),filename:ARQ_URB.nome,path:''}).select('id');
+    if(!e2)ARQ_P=[{...ARQ_URB,id:n&&n[0]&&n[0].id}];}
+  ARQ_P.sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));return ARQ_P;}
+async function arqLoadDocs(){
+  const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('caixa_docs').select('id,tipo,data,descricao,path,filename,clinica_id,mime,created_at').in('tipo',['arq_doc','arq_entrada']).order('data',{ascending:false}).range(from,from+999);
+    if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;}
+  ARQ_E=out.filter(d=>d.tipo==='arq_entrada');ARQ_D=out.filter(d=>d.tipo==='arq_doc');}
+const arqFind=id=>ARQ_E.concat(ARQ_D).find(d=>d.id===id);
+async function arqAbrir(id){const d=arqFind(id);if(!d)return;const w=window.open('','_blank');
+  const {data,error}=await sb.storage.from('comprovativos').createSignedUrl(d.path,300);if(error){if(w)w.close();toast('Erro: '+error.message);return;}
+  if(w)w.location=data.signedUrl;else window.open(data.signedUrl,'_blank');}
+async function arqApagar(id){const d=arqFind(id);if(!d)return;
+  if(!confirm(`Apagar «${d.descricao||d.filename}» (${d.filename})?\n\nSai da app. No Dropbox a cópia passa para «Arquivo/_Apagados na app».`))return;
+  await sb.storage.from('comprovativos').remove([d.path]);const {error}=await sb.from('caixa_docs').delete().eq('id',id);
+  if(error){toast('Erro: '+error.message);return;}toast('Apagado');renderMod();}
+async function arqUpload(files,slug,extra){
+  let ok=0,fail=0;
+  for(const file of files){
+    const id=crypto.randomUUID(),path=`${UID}/arquivo/${slug}/${id}_${arqSafe(file.name)}`;
+    const up=await sb.storage.from('comprovativos').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+    if(up.error){fail++;continue;}
+    const {error}=await sb.from('caixa_docs').insert({id,tipo:slug==='_entrada'?'arq_entrada':'arq_doc',clinica_id:extra.clinica_id||null,data:extra.data||todayISO(),
+      descricao:(files.length>1||!extra.descricao)?arqStem(file.name):extra.descricao,path,filename:file.name,mime:file.type||null});
+    if(error){await sb.storage.from('comprovativos').remove([path]);fail++;}else ok++;
+  }
+  toast(`${ok} guardado(s)${fail?` · ${fail} falhou`:''} ✓`);return ok;}
+
+/* ---------- linha de documento ---------- */
+function arqRow(d,entrada){
+  const p=arqPasta(arqSlugDe(d.path));
+  return `<div class="xdRow arqRow"><div style="flex:1;min-width:0"><b>${escH(d.descricao||arqStem(d.filename))}</b> <span style="color:var(--muted)">· ${fmtD(d.data)}${!entrada&&d.clinica_id&&clinicById[d.clinica_id]?' · '+escH(clinicById[d.clinica_id]):''}${!entrada&&arqQ&&p?' · 📁 '+escH(p.nome):''}</span>
+    <div class="xdFn">${escH(d.filename)}</div></div>
+    <div class="xdAct"><button class="logout" style="color:var(--accent)" onclick="arqAbrir('${d.id}')">abrir</button>
+      <button class="logout" style="color:var(--accent);font-weight:700" onclick="arqSheet('${entrada?'ent':'doc'}','${d.id}')">${entrada?'Arquivar em…':'mover'}</button>
+      <button class="logout" style="color:var(--danger)" onclick="arqApagar('${d.id}')">apagar</button></div></div>`;}
+
+/* ---------- separador Entrada ---------- */
+async function arqEntrada(){
+  await arqLoadPastas();await arqLoadDocs();
+  $('modSub').textContent=ARQ_E.length?`${ARQ_E.length} por arquivar`:'';
+  $('modBody').innerHTML=`<div class="card wide"><h2 style="margin-top:0">Caixa de entrada${ARQ_E.length?` <span style="color:var(--muted);font-weight:400">· ${ARQ_E.length}</span>`:''}</h2>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Tudo o que chega e ainda não foi arquivado. Toca em <b>Arquivar em…</b> e escolhe a pasta (ou cria uma nova).</div>
+      ${ARQ_E.length?ARQ_E.map(d=>arqRow(d,true)).join(''):'<div class="empty">Nada por arquivar ✓</div>'}</div>
+    <div class="card wide"><h2 style="margin-top:0">Juntar documentos</h2>
+      <label class="drop"><input type="file" id="arqFiles" multiple onchange="arqJuntarEntrada(this)">Largar ou <strong>escolher</strong> (PDF, fotografias, Word, Excel…)</label>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:10px">No computador também podes largar os ficheiros na pasta do Dropbox
+        <b>Dentalsaúde Lda › Arquivo › 00 Entrada</b>: em 1–2 minutos aparecem aqui. As faturas (com código QR) seguem sozinhas para «A pagamento»
+        e o que uma pasta reconhece (ex.: dosímetros → Urbaser) é arquivado sem passar pela entrada.</div></div>`;}
+async function arqJuntarEntrada(inp){if(!inp.files||!inp.files.length)return;if(!UID){toast('Sessão sem ID — entra de novo');return;}
+  toast('A enviar…');const n=await arqUpload([...inp.files],'_entrada',{});inp.value='';if(n)renderMod();}
+
+/* ---------- separador Pastas ---------- */
+async function arqPastas(){
+  await arqLoadPastas();await arqLoadDocs();
+  const cnt={};ARQ_D.forEach(d=>{const s=arqSlugDe(d.path);cnt[s]=(cnt[s]||0)+1;});
+  if(arqSel&&!arqPasta(arqSel))arqSel=null;
+  $('modSub').textContent=`${ARQ_P.length} pasta${ARQ_P.length===1?'':'s'} · ${ARQ_D.length} documento${ARQ_D.length===1?'':'s'}`;
+  const busca=`<input class="fld-in" id="arqQ" placeholder="Procurar em todas as pastas (descrição ou nome do ficheiro)…" value="${escH(arqQ)}" oninput="arqQ=this.value;arqPastasLista()">`;
+  if(!arqSel){
+    $('modBody').innerHTML=`<div class="card wide">${busca}<div id="arqRes"></div></div>
+      <div class="card wide"><div class="arqGrid">${ARQ_P.map(p=>{const ult=ARQ_D.find(d=>arqSlugDe(d.path)===p.slug);
+        return `<button class="arqFolder" onclick="arqSel='${p.slug}';arqQ='';renderMod()"><span class="arqFi">📁</span><b>${escH(p.nome)}</b>
+          <small>${cnt[p.slug]||0} doc.${ult?' · '+fmtD(ult.data):''}${p.palavras&&p.palavras.length?' · auto':''}</small></button>`;}).join('')}
+        <button class="arqFolder nova" onclick="arqPastaSheet()"><span class="arqFi">＋</span><b>Pasta nova</b><small>&nbsp;</small></button></div></div>`;
+    arqPastasLista();return;}
+  const p=arqPasta(arqSel), D=ARQ_D.filter(d=>arqSlugDe(d.path)===p.slug);
+  const grupos=p.por_clinica?[...clinics.map(c=>[c.nome,D.filter(d=>d.clinica_id===c.id)]),['Comum / sem clínica',D.filter(d=>!d.clinica_id||!clinicById[d.clinica_id])]].filter(g=>g[1].length):[['',D]];
+  $('modBody').innerHTML=`<div class="card wide"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn sec" style="width:auto;margin:0;padding:8px 14px" onclick="arqSel=null;renderMod()">‹ Pastas</button>
+        <h2 style="margin:0;flex:1">📁 ${escH(p.nome)}</h2>
+        <button class="logout" style="color:var(--accent)" onclick="arqPastaSheet('${p.slug}')">editar pasta</button></div>
+      ${p.palavras&&p.palavras.length?`<div style="font-size:12px;color:var(--muted);margin-top:6px">Arquiva sozinho o que tiver: ${p.palavras.map(x=>'«'+escH(x.split('|').join(' ou '))+'»').join(' e ')}</div>`:''}</div>
+    <div class="card wide"><h2 style="margin-top:0">Juntar documento</h2>
+      <div class="grid2"><div><label class="fld">Descrição</label><input class="fld-in" id="arqNDesc" list="arqCats" placeholder="${p.cats&&p.cats.length?escH(p.cats[0]):'ex.: contrato, certificado…'}"><datalist id="arqCats">${(p.cats||[]).map(c=>`<option value="${escH(c)}">`).join('')}</datalist></div>
+        <div><label class="fld">Data do documento</label><input class="fld-in" type="date" id="arqNData" value="${todayISO()}"></div></div>
+      ${p.por_clinica?`<label class="fld">Clínica</label>${clinSel('arqNCl','')}`:''}
+      <label class="drop" style="margin-top:10px"><input type="file" multiple onchange="arqJuntarPasta(this,'${p.slug}')">Largar ou <strong>escolher</strong></label></div>
+    ${grupos.map(([g,L])=>`<div class="card wide">${g?`<h2 style="margin-top:0">${escH(g)} <span style="color:var(--muted);font-weight:400">· ${L.length}</span></h2>`:''}${L.length?L.map(d=>arqRow(d)).join(''):'<div class="empty">Pasta vazia.</div>'}</div>`).join('')}`;}
+function arqPastasLista(){const R=$('arqRes');if(!R)return;const q=normTxt(arqQ);
+  if(!q){R.innerHTML='';return;}
+  const L=ARQ_D.filter(d=>normTxt(d.descricao+' '+d.filename).includes(q)).slice(0,60);
+  R.innerHTML=L.length?L.map(d=>arqRow(d)).join(''):'<div class="empty">Nada encontrado.</div>';}
+async function arqJuntarPasta(inp,slug){if(!inp.files||!inp.files.length)return;const p=arqPasta(slug);
+  if(p.por_clinica&&!$('arqNCl').value&&!confirm('Sem clínica escolhida: fica em «Comum / sem clínica». Continuar?')){inp.value='';return;}
+  toast('A enviar…');const n=await arqUpload([...inp.files],slug,{descricao:$('arqNDesc').value.trim(),data:$('arqNData').value,clinica_id:p.por_clinica?$('arqNCl').value:null});
+  inp.value='';if(n)renderMod();}
+
+/* ---------- pasta nova / editar ---------- */
+function arqPastaForm(p,pre){p=p||{};return `
+    <label class="fld">Nome da pasta</label><input class="fld-in" id="${pre}Nome" value="${escH(p.nome||'')}" placeholder="ex.: Licenciamento ERS, Contratos, Certificados…">
+    <label class="chk"><input type="checkbox" id="${pre}Cl" ${p.por_clinica?'checked':''}>Separar por clínica</label>
+    <details style="margin-top:8px"${p.palavras&&p.palavras.length?' open':''}><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Arquivar sozinho (opcional)</summary>
+      <div style="font-size:12px;color:var(--muted);margin:6px 0">Uma palavra por linha: o documento tem de ter <b>todas</b>. Para alternativas usa <b>|</b> (ex.: <i>urbaser|ambimed</i>).</div>
+      <textarea class="fld-in" id="${pre}Pal" rows="3" style="resize:vertical">${escH((p.palavras||[]).join('\n'))}</textarea>
+      <label class="fld">Tipos de documento (um por linha, opcional)</label>
+      <textarea class="fld-in" id="${pre}Cats" rows="3" style="resize:vertical">${escH((p.cats||[]).join('\n'))}</textarea></details>`;}
+function arqPastaLer(pre){const linhas=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  return {nome:$(pre+'Nome').value.replace(/\s+/g,' ').trim(),por_clinica:$(pre+'Cl').checked,palavras:linhas(pre+'Pal'),cats:linhas(pre+'Cats')};}
+async function arqCriarPasta(info){
+  if(!info.nome){toast('Escreve o nome da pasta');return null;}
+  if(ARQ_P.some(p=>normTxt(p.nome)===normTxt(info.nome))){return ARQ_P.find(p=>normTxt(p.nome)===normTxt(info.nome));}
+  let slug=arqSlug(info.nome),i=2;while(slug==='_entrada'||arqPasta(slug))slug=arqSlug(info.nome)+'-'+(i++);
+  const p={...info,slug};
+  const {data,error}=await sb.from('caixa_docs').insert({tipo:'arq_pasta',clinica_id:null,data:todayISO(),descricao:JSON.stringify(p),filename:p.nome,path:''}).select('id');
+  if(error){toast('Erro: '+error.message);return null;}
+  p.id=data&&data[0]&&data[0].id;ARQ_P.push(p);ARQ_P.sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));return p;}
+function arqPastaSheet(slug){const p=slug?arqPasta(slug):null;
+  const n=p?ARQ_D.filter(d=>arqSlugDe(d.path)===p.slug).length:0;
+  openSheet(`<h2 style="margin-top:0">${p?'Editar pasta':'Pasta nova'}</h2>${arqPastaForm(p,'apf')}
+    <div class="btns">${p?`<button class="btn danger" onclick="arqPastaApagar('${p.slug}')"${n?' disabled title="Só dá para apagar uma pasta vazia"':''}>Apagar</button>`:''}
+      <button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="arqPastaGuardar(${p?`'${p.slug}'`:''})">Guardar</button></div>`);}
+async function arqPastaGuardar(slug){const info=arqPastaLer('apf');
+  if(!slug){const p=await arqCriarPasta(info);if(!p)return;closeSheet();arqSel=p.slug;toast('Pasta criada ✓');renderMod();return;}
+  if(!info.nome){toast('Escreve o nome da pasta');return;}
+  const p=arqPasta(slug),novo={nome:info.nome,slug:p.slug,por_clinica:info.por_clinica,palavras:info.palavras,cats:info.cats};
+  const {error}=await sb.from('caixa_docs').update({descricao:JSON.stringify(novo),filename:novo.nome}).eq('id',p.id);
+  if(error){toast('Erro: '+error.message);return;}closeSheet();toast('Pasta guardada ✓');renderMod();}
+async function arqPastaApagar(slug){const p=arqPasta(slug);if(!p||!confirm(`Apagar a pasta «${p.nome}»?`))return;
+  const {error}=await sb.from('caixa_docs').delete().eq('id',p.id);if(error){toast('Erro: '+error.message);return;}
+  closeSheet();arqSel=null;toast('Pasta apagada');renderMod();}
+
+/* ---------- Arquivar em… (da entrada, de «A pagamento» ou mudar de pasta) ---------- */
+async function arqSheet(origem,id){
+  if(!ARQ_P.length)await arqLoadPastas();
+  let d;
+  if(origem==='pg'){const r=pgFind(id);if(!r||!r.doc_path)return;d={id:r.id,path:r.doc_path,filename:r.ficheiro||r.doc_path.split('/').pop(),data:r.data,clinica_id:r.clinica_id,
+      descricao:(r.aviso||'').match(/pasta «([^»]+)»/)?'':(r.fornecedor||arqStem(r.ficheiro)),sug:((r.aviso||'').match(/pasta «([^»]+)»/)||[])[1],sugCat:((r.aviso||'').match(/\(([^)]+)\) para a pasta/)||[])[1]};}
+  else d=arqFind(id);
+  if(!d)return;
+  arqCtx={origem,id,d};
+  const sugNome=d.sug||((d.descricao||'').split(' · ')[0]);
+  const atual=origem==='doc'?arqSlugDe(d.path):(arqPasta(arqSlug(sugNome))||ARQ_P.find(p=>normTxt(p.nome)===normTxt(sugNome))||{}).slug||'';
+  const desc=origem==='ent'&&d.descricao&&d.descricao.includes(' · ')?d.descricao.split(' · ').slice(1).join(' · '):(d.sugCat||d.descricao||'');
+  openSheet(`<h2 style="margin-top:0">${origem==='doc'?'Mudar de pasta':'Arquivar em…'}</h2>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${escH(d.filename)} <button class="logout" style="color:var(--accent)" onclick="${origem==='pg'?`pgAbrir(${d.id})`:`arqAbrir('${d.id}')`}">ver</button></div>
+    ${origem==='pg'?'<div class="warnBox" style="font-size:12.5px">Não é fatura: sai de «A pagamento» e fica no Arquivo. O ficheiro sai da pasta Documentos a Pagamento.</div>':''}
+    <label class="fld">Pasta</label>
+    <select class="fld-in" id="asPasta" onchange="arqSheetPasta()"><option value="">— escolher —</option>${ARQ_P.map(p=>`<option value="${p.slug}"${p.slug===atual?' selected':''}>${escH(p.nome)}</option>`).join('')}<option value="__nova">＋ Pasta nova…</option></select>
+    <div id="asNova" style="display:none" class="pgPayBox">${arqPastaForm(null,'asn')}</div>
+    <div id="asClBox"><label class="fld">Clínica</label>${clinSel('asCl',d.clinica_id||'')}</div>
+    <div class="grid2"><div><label class="fld">Descrição</label><input class="fld-in" id="asDesc" list="asCats" value="${escH(desc)}"><datalist id="asCats"></datalist></div>
+      <div><label class="fld">Data do documento</label><input class="fld-in" id="asData" type="date" value="${d.data||todayISO()}"></div></div>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="arqArquivar()">${origem==='doc'?'Mover':'Arquivar'}</button></div>`);
+  arqSheetPasta();}
+function arqSheetPasta(){const v=$('asPasta').value,p=arqPasta(v);
+  $('asNova').style.display=v==='__nova'?'block':'none';
+  $('asClBox').style.display=(p&&p.por_clinica)||v==='__nova'?'block':'none';
+  $('asCats').innerHTML=((p&&p.cats)||[]).map(c=>`<option value="${escH(c)}">`).join('');
+  if(v==='__nova')setTimeout(()=>{const e=$('asnNome');if(e)e.focus();},50);}
+async function arqArquivar(){
+  const c=arqCtx;if(!c)return;let v=$('asPasta').value,p;
+  if(v==='__nova'){p=await arqCriarPasta(arqPastaLer('asn'));if(!p)return;}else p=arqPasta(v);
+  if(!p){toast('Escolhe a pasta');return;}
+  const cid=p.por_clinica?($('asCl').value||null):null, data=$('asData').value||todayISO(), desc=$('asDesc').value.trim()||arqStem(c.d.filename);
+  toast('A arquivar…');
+  const did=c.origem==='pg'?crypto.randomUUID():c.d.id, nome=c.d.path.split('/').pop().replace(/^[0-9a-f-]{36}_/,''),
+        novo=`${UID}/arquivo/${p.slug}/${did}_${arqSafe(c.origem==='pg'?c.d.filename:nome)}`;
+  const st=sb.storage.from('comprovativos');
+  if(novo!==c.d.path){
+    let r=c.origem==='pg'?await st.copy(c.d.path,novo):await st.move(c.d.path,novo);
+    if(r.error){const dl=await st.download(c.d.path);if(dl.error){toast('Erro: '+dl.error.message);return;}
+      r=await st.upload(novo,dl.data,{contentType:dl.data.type||'application/octet-stream',upsert:false});if(r.error){toast('Erro: '+r.error.message);return;}
+      if(c.origem!=='pg')await st.remove([c.d.path]);}}
+  let error;
+  if(c.origem==='pg'){
+    ({error}=await sb.from('caixa_docs').insert({id:did,tipo:'arq_doc',clinica_id:cid,data,descricao:desc,path:novo,filename:c.d.filename,mime:null}));
+    if(!error)({error}=await sb.from('caixa_pagamentos').update({estado:'anulada',pago_como:'arquivado: '+did,clinica_id:cid}).eq('id',c.d.id));
+  }else ({error}=await sb.from('caixa_docs').update({tipo:'arq_doc',path:novo,clinica_id:cid,data,descricao:desc}).eq('id',c.d.id));
+  if(error){toast('Erro: '+error.message);return;}
+  closeSheet();arqCtx=null;toast(`Arquivado em «${p.nome}» ✓`);
+  if(c.origem==='pg'){pgRows=null;}
+  renderMod();}
+
+/* ---------- barra no ecrã inicial ---------- */
+async function arqHub(){
+  const box=$('arqHubBox');if(!box)return;
+  const {count}=await sb.from('caixa_docs').select('id',{count:'exact',head:true}).eq('tipo','arq_entrada');
+  box.innerHTML=`<button class="finHub arqHub" onclick="openMod('arq')"><div class="finTop"><div class="sq-ic">${HUB_IC.arq}</div>
+    <div style="flex:1"><div class="sq-name" style="font-size:17px;font-weight:700">Arquivo</div><div style="font-size:12.5px;opacity:.85">documentos por pasta: Urbaser, contratos, certificados…</div></div>
+    ${count?`<span class="hubBadge r" style="position:static">${count}</span><span style="font-size:12.5px;opacity:.9">por arquivar</span>`:''}</div></button>`;}
 
 /* ---------- SEGUROS (separador em «Bancos e Seguros») ---------- */
 const SEG_RAMOS=['Multirriscos (recheio / edifício)','Responsabilidade civil profissional','Responsabilidade civil exploração','Acidentes de trabalho','Acidentes pessoais','Automóvel','Saúde','Vida','Outro'];
