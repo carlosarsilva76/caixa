@@ -145,6 +145,10 @@
   .bkRange{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bkRange label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}.bkRange input[type=date]{width:auto}
   .rfBtn.on{background:var(--surface);color:var(--accent);border-color:var(--line)}.rfBtn.gira svg{animation:rfGira .8s linear infinite}@keyframes rfGira{to{transform:rotate(360deg)}}
   .sheetEye{float:right;position:sticky;top:0;z-index:3;margin:-4px -4px 6px 10px}
+  /* v19/12 (pedido do Carlos): o topo (lupa, atualizar, olho, Início/Sair) fica preso ao fazer scroll */
+  .app>.top,.app>.homeHead{position:sticky;top:0;z-index:30;background:var(--bg);
+    padding-top:calc(8px + env(safe-area-inset-top));margin-top:calc(-8px - env(safe-area-inset-top));padding-bottom:8px}
+  .app>.top.preso,.app>.homeHead.preso{box-shadow:0 1px 0 var(--line),0 6px 12px -10px rgba(0,0,0,.35)}
   /* ===== ecrã inicial (v01/12) ===== */
   .app{padding-top:calc(18px + env(safe-area-inset-top))}
   .homeHead{max-width:520px;margin:4px auto 22px;display:flex;align-items:center;gap:12px}
@@ -607,6 +611,8 @@ function hcCard(id,nome,sub,ic,cls){
     <div class="hc-val" id="hv-${id}"><b><span class="hc-skel"></span></b><span>&nbsp;</span></div>
     <div class="hc-spark" id="hs-${id}"></div><div class="hc-foot" id="hf-${id}"><span>&nbsp;</span></div></button>`;
 }
+// v19/12: sombra por baixo do topo preso quando a página já desceu
+addEventListener('scroll',()=>{const d=scrollY>4;document.querySelectorAll('.app>.top,.app>.homeHead').forEach(e=>e.classList.toggle('preso',d));},{passive:true});
 // ---- privacidade: valores escondidos ao abrir; o olho mostra/esconde; ao sair da app voltam a esconder-se ----
 let PRIV=(()=>{try{return sessionStorage.getItem('caixa_ver')!=='1'}catch(e){return true}})();
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
