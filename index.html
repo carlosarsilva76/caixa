@@ -353,6 +353,9 @@
   #scrHome .hh-ic{display:none}
   body.priv td.nb{filter:none;user-select:auto;-webkit-user-select:auto}
   table.salT td,table.salT th{white-space:nowrap;padding-left:12px}
+  /* v30/12 — recibos de vencimento: a coluna dos nomes fica fixa ao deslizar pelos meses */
+  table.rvMapa tr>:first-child{position:sticky;left:0;z-index:2;background:var(--surface);padding-left:0;padding-right:10px;box-shadow:1px 0 0 var(--line)}
+  @media (max-width:600px){table.rvMapa tr>:first-child{max-width:132px;overflow:hidden;text-overflow:ellipsis}table.rvMapa th:first-child{white-space:normal}}
   /* lista de movimentos */
   .bkRow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}
   .bkRow:hover{background:var(--soft)}
@@ -4643,7 +4646,7 @@ async function fmRecibos(){
   $('modBody').innerHTML=`<div class="card wide"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Recibos de vencimento</h2>
       <select class="fld-in" style="width:auto;margin:0" onchange="rvAno=+this.value;renderMod()">${[rvAno+1,rvAno,rvAno-1,rvAno-2].map(a=>`<option${a===rvAno?' selected':''}>${a}</option>`).join('')}</select></div>
     <label class="drop" style="margin-top:12px;padding:14px"><input type="file" accept="application/pdf" multiple onchange="rvJuntar(this)"><strong>Juntar recibos de vencimento</strong> (PDF da contabilidade — pode ter todos os funcionários num só ficheiro)</label>
-    ${meses.length?`<div class="tw" style="margin-top:12px"><table class="salT"><tr><th>Funcionário · líquido</th>${meses.map(i=>`<th>${MES_ABBR[i-1]}</th>`).join('')}</tr>
+    ${meses.length?`<div class="tw" style="margin-top:12px"><table class="salT rvMapa"><tr><th>Funcionário · líquido</th>${meses.map(i=>`<th>${MES_ABBR[i-1]}</th>`).join('')}</tr>
       ${F.map(f=>`<tr><td style="white-space:nowrap">${escH(f.nome.split(' ').filter(Boolean).slice(0,1).concat(f.nome.split(' ').filter(Boolean).slice(-1)).join(' '))}</td>${meses.map(i=>cel(f,i)).join('')}</tr>`).join('')}
       <tr class="tot"><td>Ilíquido</td>${meses.map(i=>`<td class="pv">${Math.round(soma('total_abonos',i)).toLocaleString('pt-PT')}</td>`).join('')}</tr>
       <tr class="tot"><td>Custo empresa</td>${meses.map(i=>`<td class="pv">${Math.round(soma('custo_total',i)).toLocaleString('pt-PT')}</td>`).join('')}</tr></table></div>
