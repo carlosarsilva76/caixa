@@ -870,6 +870,7 @@ let listData={protese:[],branq:[],orto:[]};
 let impItems=[];
 let impPrinted=null;
 let impKeptKeys=new Set();
+let impAvisos=[];
 function pacienteOf(bb){
   const CODE=/^(D\.O\.|C\.\d|CIR\.|ENDO\.|PERIO\.|P\.R\.|PRFL|IMAG\.|ORTO|BR\.)/;
   const TOOTH=/^\d{1,2},?$/, MON=/^\d{1,3}(?:\.\d{3})*,\d{2}$/;
@@ -979,6 +980,46 @@ function parseExcel(rows){
   }
   return sumItems(items, null);
 }
+/* v30/12 v2 — mapa novo «Contas com médicos» (Excel com as folhas Resumo e Tratamentos).
+   Mesmas regras de sempre: conta a coluna Hon. (€) e classifica pelo código do tratamento. Devolve null se for o Excel antigo. */
+function parseContasMed(wb,m,mesISO){
+  const txt=x=>String(x==null?'':x).trim();
+  const num=x=>{if(typeof x==='number')return x;const t=txt(x).replace(/[€\s]/g,'');return parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t)||0;};
+  let rows=null,hi=-1;
+  for(const sn of wb.SheetNames){
+    const R=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    hi=R.findIndex(r=>r.some(c=>/^paciente\s*\/\s*tratamento/i.test(txt(c)))&&r.some(c=>/^hon\./i.test(txt(c))));
+    if(hi>=0){rows=R;break;}
+  }
+  if(!rows) return null;
+  const H=rows[hi].map(txt), col=re=>H.findIndex(h=>re.test(h));
+  const cD=col(/^data/i),cM=col(/^m[ée]dico/i),cP=col(/^paciente/i),cH=col(/^hon\./i),cC=col(/^comp\./i);
+  const dataOf=x=>{if(typeof x==='number'){const d=new Date(Math.round((x-25569)*864e5));return [String(d.getUTCDate()).padStart(2,'0'),String(d.getUTCMonth()+1).padStart(2,'0'),d.getUTCFullYear()].join('-');}
+    const t=txt(x),i=t.match(/^(\d{4})-(\d{2})-(\d{2})/);return i?`${i[3]}-${i[2]}-${i[1]}`:t.replace(/\//g,'-').slice(0,10);};
+  let L=[],total=null;
+  for(const r of rows.slice(hi+1)){
+    if(/^total/i.test(txt(r[0]))){total=num(r[cH]);continue;}
+    const p=String(r[cP]==null?'':r[cP]).split(/\r?\n/).map(txt).filter(Boolean); if(!p.length) continue;
+    const trat=p.slice(1).filter(x=>!/^remunera[çc][ãa]o por configurar/i.test(x)).join(' ').replace(/\s+/g,' ');
+    const dente=(trat.match(/ · ([^·]+)$/)||[])[1]||'', c=codeOf(trat);
+    L.push({data:dataOf(r[cD]),med:cM<0?'':txt(r[cM]),pac:p[0],desc:trat,valor:num(r[cH]),comp:cC<0?0:num(r[cC]),
+      cat:classifyTrat(trat),code:c&&dente?`${c} ${dente}`:c});   // o dente conta: 2 restaurações em dentes diferentes não são duplicado
+  }
+  const av=[], soma=a=>r2(a.reduce((t,x)=>t+x.valor,0));
+  if(total!=null&&Math.abs(soma(L)-total)>0.02) av.push(`Os tratamentos somam ${fmt(soma(L))} e o total do mapa diz ${fmt(total)}: confirma.`);
+  const tk=n=>normTxt(n).split(/[^A-Z]+/).filter(w=>w.length>2&&w!=='DRA'), alvo=tk(m?m.nome:'');
+  const eDele=n=>{const f=tk(n);return alvo.length>0&&alvo.every(w=>f.includes(w));};
+  const meds=[...new Set(L.map(x=>x.med).filter(Boolean))];
+  if(meds.length>1){
+    if(!meds.some(eDele)) throw new Error(`o mapa traz ${meds.join(', ')} e nenhum é ${m?m.nome:'o médico escolhido'}`);
+    L=L.filter(x=>eDele(x.med)); av.push(`O mapa traz ${meds.length} médicos: só entraram os tratamentos de ${m.nome}.`);
+  }else if(meds.length&&!eDele(meds[0])) av.push(`Este mapa é de ${meds[0]} e está escolhido ${m?m.nome:'outro médico'}: confirma antes de gravar.`);
+  const fora=[...new Set(L.map(x=>x.data.slice(3)))].filter(x=>x&&x!==String(mesISO||'').split('-').reverse().join('-'));
+  if(fora.length) av.push(`O mapa tem tratamentos de ${fora.join(', ')}, que não é o mês escolhido: muda o mês e volta a carregar.`);
+  const cp=L.filter(x=>x.comp);
+  if(cp.length) av.push(`${cp.length} tratamento(s) têm comparticipação (Comp.), no total de ${fmt(cp.reduce((t,x)=>t+x.comp,0))}, que NÃO está somada: ${cp.map(x=>`${x.pac} ${fmt(x.comp)}`).join('; ')}.`);
+  const d=sumItems(L,null); d.avisos=av; return d;
+}
 function costTable(title,key,arr,iva=true){
   if(!arr||!arr.length) return '';
   let sub=0,h=`<div class="sechead" style="color:var(--muted)">${title}</div><table><tr><th>Paciente</th><th>Trat.</th><th>Fat.</th><th>Custo €</th></tr>`;
@@ -1040,7 +1081,8 @@ function renderImpItems(){
     h+=`<tr style="${bg}"><td style="white-space:nowrap;padding-right:12px">${it.data||'—'}</td><td style="text-align:left;padding-right:12px">${it.pac||'—'}${isDup?' <span style="color:var(--danger);font-size:11px">(duplicado)</span>':''}</td><td style="text-align:left;font-size:12px">${it.desc||''}</td><td>${fmt(it.valor)}</td><td style="text-align:right"><button onclick="removeImpDup(${idx})" style="background:none;border:none;color:var(--danger);font-size:12px;cursor:pointer">remover</button></td></tr>`;
   });
   h+='</table></div><div class="note" style="color:var(--muted);margin-top:6px">Duplicado = mesmo dia + paciente + tratamento + valor. Remover mant\u00e9m 1 e apaga as repeti\u00e7\u00f5es; os totais recalculam.</div></details>';
-  el.innerHTML=head+review+h;
+  const avs=impAvisos.map(a=>`<div class="warnBox" style="margin-top:8px">${escH(a)}</div>`).join('');
+  el.innerHTML=avs+head+review+h;
 }
 function renderCostTables(){
   const el=$('medCustos'); if(!el) return;
@@ -1067,7 +1109,10 @@ async function importListagem(input){
   const m=medicos.find(x=>x.id===medSel); const t=$('medImpInfo');
   t.textContent='A ler listagem…';
   try{
-    const d=/\.xlsx?$/i.test(file.name)?parseExcel(await readExcel(file)):parseListagem(await getRows(file));
+    let d;impAvisos=[];
+    if(/\.xlsx?$/i.test(file.name)) d=parseContasMed(XLSX.read(await file.arrayBuffer(),{type:'array'}),m,$('medMes').value)||parseExcel(await readExcel(file));
+    else d=parseListagem(await getRows(file));
+    impAvisos=d.avisos||[];
     impItems=(d.items||[]).map(it=>({...it,deleted:false})); impPrinted=d.printedTotal; impKeptKeys=new Set();
     fillMedFields(sumItems(impItems, impPrinted)); renderImpItems();
   }catch(e){ t.textContent='Erro a ler: '+e.message; }
@@ -2620,7 +2665,7 @@ async function loadMedMes(){
   set('mf_salario',data?.salario);
   const m=medicos.find(x=>x.id===medSel);
   if($('medImpInfo')) $('medImpInfo').textContent='';
-  impItems=[]; impPrinted=null; impKeptKeys=new Set(); if($('medImpList')) $('medImpList').innerHTML='';
+  impItems=[]; impPrinted=null; impAvisos=[]; impKeptKeys=new Set(); if($('medImpList')) $('medImpList').innerHTML='';
   if(temProt(m)){
     listData=(data&&data.custos&&data.custos.protese)?data.custos:{protese:[],branq:[],orto:[]};
     renderCostTables();
