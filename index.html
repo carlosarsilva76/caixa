@@ -3599,7 +3599,7 @@ function pgRelogio(d){
   const lbl=d==null?'sem data':d<0?'atraso':d===0?'vence':d===1?'dia':'dias';
   return `<div class="pgClock ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><div class="n">${txt}</div><div class="l">${lbl}</div></div>`;
 }
-const PG_METODOS=['TB CGD','TB Santander','MB (Multibanco / referência)','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão de crédito Santander','Cartão de crédito CGD','Compensada (nota de crédito)'];
+const PG_METODOS=['TB CGD','TB Santander','Referência MB CGD','Referência MB Santander','Numerário','Conta pessoal (a acertar)','Débito direto','Cartão de crédito Santander','Cartão de crédito CGD','Compensada (nota de crédito)'];
 const PG_PESSOAL='Conta pessoal (a acertar)', PG_ACERTADO='Conta pessoal (acertado)';
 const PG_ATIVAS=r=>r.estado==='por_pagar'||r.estado==='por_confirmar';
 const PG_ANEXO=r=>/^(recibo|anexo) da fatura/.test(r.pago_como||'');
